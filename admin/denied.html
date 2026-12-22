@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Доступ запрещён</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <section class="login">
+    <div class="login__box">
+      <h1>⛔ Доступ запрещён</h1>
+      <p class="muted">Ваш аккаунт не входит в список администраторов.</p>
+      <button class="btn btn--primary" type="button"
+              onclick="sessionStorage.removeItem('admin_session');location.replace('./index.html')">
+        Вернуться ко входу
+      </button>
+    </div>
+  </section>
+</body>
+</html>

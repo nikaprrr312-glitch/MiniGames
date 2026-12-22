@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin · Game Mini App</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Экран входа -->
+  <section id="login" class="login" hidden>
+    <div class="login__box">
+      <h1>Админ-панель</h1>
+      <p class="muted">Вход через Telegram. Доступ только для администраторов.</p>
+      <div id="tg-widget" class="login__widget"></div>
+      <div class="login__sep">или по коду доступа</div>
+      <form id="code-form">
+        <input id="code-tid" class="input" type="text" inputmode="numeric" placeholder="Ваш telegram_id" autocomplete="off">
+        <input id="code-secret" class="input" type="password" placeholder="Код доступа" autocomplete="off">
+        <button class="btn btn--primary" type="submit">Войти</button>
+      </form>
+      <p id="login-error" class="error"></p>
+    </div>
+  </section>
+
+  <!-- Панель -->
+  <section id="app" hidden>
+    <header class="topbar">
+      <strong>Game Admin</strong>
+      <span id="me" class="muted"></span>
+      <button id="logout" class="btn btn--ghost" type="button">Выйти</button>
+    </header>
+    <nav class="tabs">
+      <button data-tab="stats" type="button">Статистика</button>
+      <button data-tab="users" type="button">Пользователи</button>
+      <button data-tab="balance" type="button">Баланс</button>
+      <button data-tab="withdrawals" type="button">Выводы</button>
+      <button data-tab="games" type="button">Игры</button>
+      <button data-tab="bets" type="button">Ставки</button>
+      <button data-tab="broadcast" type="button">Рассылка</button>
+    </nav>
+    <main id="view" class="view"></main>
+  </section>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal__box">
+      <h3 id="modal-title"></h3>
+      <p id="modal-text" class="muted"></p>
+      <input id="modal-input" class="input" type="text" hidden>
+      <div class="modal__actions">
+        <button id="modal-cancel" class="btn btn--ghost" type="button">Отмена</button>
+        <button id="modal-ok" class="btn btn--primary" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+  <div id="toasts" class="toasts"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

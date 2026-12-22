@@ -1,0 +1,36 @@
+# Разный CSP для Mini App и админки (админке не нужны TON-мосты)
+map $uri $app_csp {
+    default "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: wss:; frame-src https://telegram.org https://app.tonkeeper.com https://walletbot.me https://oauth.telegram.org; object-src 'none'; base-uri 'none'; form-action 'none'";
+    ~^/admin "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; frame-src https://oauth.telegram.org; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+}
+
+server {
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy $app_csp always;
+
+    # Для проверки живости контейнера платформой
+    location = /health { access_log off; default_type text/plain; return 200 "ok"; }
+
+    # Хэшированные ассеты Vite можно кэшировать надолго
+    location ^~ /assets/ { expires 1y; try_files $uri =404; }
+
+    # Манифест TON Connect кошельки читают часто — не кэшируем
+    location = /tonconnect-manifest.json { expires -1; try_files $uri =404; }
+
+    # Админка: отдельная папка, свой index.html
+    location ^~ /admin/ { expires -1; try_files $uri $uri/ /admin/index.html; }
+
+    # Mini App: одностраничник, всё неизвестное отдаём index.html
+    location / { expires -1; try_files $uri $uri/ /index.html; }
+}

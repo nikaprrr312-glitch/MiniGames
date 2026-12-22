@@ -1,0 +1,13 @@
+# зависимости и артефакты сборки
+node_modules/
+dist/
+
+# локальное окружение (сюда позже пойдут VITE_SUPABASE_* ключи)
+.env
+.env.local
+.env.*.local
+
+# служебное
+.vercel/
+*.log
+.DS_Store
