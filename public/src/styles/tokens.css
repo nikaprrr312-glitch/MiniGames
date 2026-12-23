@@ -8,8 +8,10 @@
   --bg-card: #16181F;
   --bg-elevated: #1E212B;
   --bg-input: #101218;
+  --bg-tabs: #1C1F28;
+
   --border-color: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
   --text-primary: #FFFFFF;
   --text-secondary: #8A8F9E;
@@ -23,20 +25,20 @@
   --accent-red: #FF4D4D;
   --accent-red-soft: rgba(255, 77, 77, 0.14);
 
-  --tab-bar-bg: #1C1F28;
-  --tab-active-bg: #9CC7FF;
-  --tab-active-text: #0A0C10;
+  --tab-pill: linear-gradient(180deg, #B8DAFF 0%, #9CC7FF 100%);
+  --tab-pill-text: #0A0C10;
+  --tab-pill-shadow: 0 4px 14px rgba(156, 199, 255, 0.28);
 
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
-  --glow-green: 0 0 24px rgba(0, 230, 118, 0.25);
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.38);
+  --glow-green: 0 6px 24px rgba(0, 230, 118, 0.28);
 
-  --font-main: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-main: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-xl: 22px;
   --radius-full: 9999px;
 
   --space-1: 4px;
@@ -47,15 +49,18 @@
   --space-6: 24px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 150ms;
-  --duration-normal: 250ms;
+  --duration-normal: 260ms;
 }
 
 [data-theme="light"] {
   --bg-app: #F3F5F9;
   --bg-card: #FFFFFF;
-  --bg-elevated: #EEF1F6;
-  --bg-input: #E8ECF3;
+  --bg-elevated: #E9EDF5;
+  --bg-input: #E4E9F2;
+  --bg-tabs: #E2E7F0;
+
   --border-color: rgba(13, 14, 18, 0.08);
   --border-strong: rgba(13, 14, 18, 0.16);
 
@@ -71,10 +76,10 @@
   --accent-red: #E53935;
   --accent-red-soft: rgba(229, 57, 53, 0.12);
 
-  --tab-bar-bg: #E4E8F0;
-  --tab-active-bg: #2AABEE;
-  --tab-active-text: #FFFFFF;
+  --tab-pill: linear-gradient(180deg, #3BB5F5 0%, #2AABEE 100%);
+  --tab-pill-text: #FFFFFF;
+  --tab-pill-shadow: 0 4px 14px rgba(42, 171, 238, 0.28);
 
-  --shadow-card: 0 4px 16px rgba(13, 14, 18, 0.06);
-  --glow-green: 0 0 18px rgba(0, 200, 83, 0.2);
+  --shadow-card: 0 6px 20px rgba(13, 14, 18, 0.07);
+  --glow-green: 0 6px 20px rgba(0, 200, 83, 0.22);
 }
