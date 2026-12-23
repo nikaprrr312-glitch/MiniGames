@@ -1,0 +1,51 @@
+/* ============================================================
+   ПЕРЕХОДЫ МЕЖДУ ЭКРАНАМИ
+   Все экраны — position: absolute; inset: 0
+   ============================================================ */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  opacity: 0;
+  transform: translateX(0);
+  transition: transform var(--duration-normal) var(--ease-out),
+              opacity var(--duration-normal) var(--ease-out);
+  will-change: transform, opacity;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screen-active {
+  display: block;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.screen-enter-forward {
+  display: block;
+  opacity: 1;
+  transform: translateX(100%);
+}
+
+.screen-exit-forward {
+  display: block;
+  opacity: 1;
+  transform: translateX(-100%);
+}
+
+.screen-enter-back {
+  display: block;
+  opacity: 1;
+  transform: translateX(-100%);
+}
+
+.screen-exit-back {
+  display: block;
+  opacity: 1;
+  transform: translateX(100%);
+}
+
+.hidden {
+  display: none !important;
+}

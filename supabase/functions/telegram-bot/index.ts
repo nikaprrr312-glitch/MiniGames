@@ -1,14 +1,21 @@
 // Webhook бота: Stars (XTR). grammY выбран как нативный Deno-фреймворк.
 // Деплой: supabase functions deploy telegram-bot --no-verify-jwt
 // setWebhook с secret_token (см. инструкцию) — без него endpoint открыт всем.
-import { Bot, webhookCallback } from "https://deno.land/x/grammy@v1.30.0/mod.ts";
+import { Bot } from "npm:grammy@1.30.0";
 import { sql } from "../_shared/util.ts";
 
 const bot = new Bot(Deno.env.get("BOT_TOKEN")!);
+try {
+  await bot.init();
+  console.log("Bot initialized successfully");
+} catch (e) {
+  console.error("Bot init failed:", e.message);
+  throw e;
+}
 const WEBHOOK_SECRET = Deno.env.get("BOT_WEBHOOK_SECRET")!;
 bot.catch((e) => console.error("bot error:", e));
 
-// /start — кнопка входа в Mini App
+
 bot.command("start", async (ctx) => {
   await ctx.reply("Добро пожаловать! Откройте игру:", {
     reply_markup: {
@@ -87,12 +94,11 @@ bot.on("message:successful_payment", async (ctx) => {
   await ctx.reply(`✅ Зачислено ${sp.total_amount} ★ на игровой баланс.`);
 });
 
-const handleUpdate = webhookCallback(bot, "std/http");
-
 Deno.serve(async (req) => {
-  // Секрет из setWebhook: Telegram шлёт его в заголовке; без него — 403
   if (req.headers.get("x-telegram-bot-api-secret-token") !== WEBHOOK_SECRET) {
     return new Response("forbidden", { status: 403 });
   }
-  return handleUpdate(req);
+  const update = await req.json();
+  await bot.handleUpdate(update);
+  return new Response("ok");
 });

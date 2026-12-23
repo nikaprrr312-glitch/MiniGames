@@ -1,0 +1,61 @@
+/* ============================================================
+   ДИЗАЙН-ТОКЕНЫ
+   База — системные цвета Telegram WebApp + собственные акценты
+   ============================================================ */
+
+:root {
+  /* ---------- Цвета Telegram (фолбэк, если WebApp не подставил) ---------- */
+  --tg-theme-bg-color: #ffffff;
+  --tg-theme-text-color: #000000;
+  --tg-theme-button-color: #2481cc;
+  --tg-theme-secondary-bg-color: #f5f5f5;
+  --tg-theme-hint-color: #999999;
+
+  /* ---------- Акцентные цвета ---------- */
+  --accent-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --accent-primary-solid: #667eea; /* для color:, где градиент не работает */
+  --accent-success: #00c851;
+  --accent-danger: #ff4444;
+  --accent-warning: #ffbb33;
+
+  /* ---------- Типографика ---------- */
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 36px;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+
+  /* ---------- Отступы ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  /* ---------- Радиусы ---------- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* ---------- Тени ---------- */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-glow: 0 0 20px rgba(102, 126, 234, 0.4);
+
+  /* ---------- Тайминги анимаций ---------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+}

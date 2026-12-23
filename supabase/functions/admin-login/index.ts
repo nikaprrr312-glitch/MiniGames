@@ -5,7 +5,7 @@ import { sql, handle, HttpError } from "../_shared/util.ts";
 import { timingSafeEqual } from "node:crypto";
 
 const BOT_TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
-const JWT_SECRET = Deno.env.get("SUPABASE_JWT_SECRET") ?? "";
+const JWT_SECRET = Deno.env.get("JWT_SECRET") ?? "";
 const ADMIN_CODE = Deno.env.get("ADMIN_ACCESS_CODE") ?? "";
 const TTL = 4 * 3600; // 4 часа — админ-сессия
 const enc = new TextEncoder();
