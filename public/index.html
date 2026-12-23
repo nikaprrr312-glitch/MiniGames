@@ -4,16 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Mini Games</title>
-  <!-- Обязательный SDK Telegram Mini Apps — должен загружаться ДО main.js -->
   <script src="https://telegram.org"></script>
 </head>
 <body>
   <div class="app">
-    <!-- Шапка с балансом и переключателем темы -->
+    <!-- Шапка: слева Аватар + Профиль и Баланс, справа Тема и Валюта -->
     <header class="topbar">
-      <div class="topbar__balance">
-        <span class="topbar__label">Баланс кошелька</span>
-        <span class="topbar__value" data-balance>0 ★</span>
+      <div class="topbar__left">
+        <button class="profile-pill" id="btn-profile" type="button" aria-label="Профиль">
+          <span class="profile-pill__avatar" id="topbar-avatar">👤</span>
+          <span class="profile-pill__name" id="topbar-nick">Профиль</span>
+        </button>
+
+        <div class="topbar__balance">
+          <span class="topbar__label">Баланс</span>
+          <span class="topbar__value" data-balance>0 ★</span>
+        </div>
       </div>
 
       <div class="topbar__actions">
@@ -23,7 +29,7 @@
         </button>
 
         <button class="currency-pill" id="currency-btn" type="button">
-          <span>Stars</span>
+          <span id="currency-label">Stars</span>
           <span>▾</span>
         </button>
       </div>
@@ -38,7 +44,7 @@
 
     <!-- Контент вкладок -->
     <main class="content">
-      <!-- Вкладка 1: Игры (рендерится динамически из main.js) -->
+      <!-- Вкладка 1: Игры -->
       <section class="panel is-active" data-panel="games">
         <div class="card" id="app-card"></div>
       </section>
@@ -46,13 +52,16 @@
       <!-- Вкладка 2: Дуэли -->
       <section class="panel" data-panel="duels">
         <div class="card">
-          <div>
-            <h2 class="card__title">Открытые дуэли</h2>
-            <p class="card__hint">Бросьте вызов другу или примите ставку</p>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <h2 class="card__title">Открытые дуэли</h2>
+              <p class="card__hint">Бросьте вызов другу или примите ставку</p>
+            </div>
+            <button class="btn-pill btn-pill--accept" id="btn-create-duel" type="button">+ Создать</button>
           </div>
 
-          <div class="duel-list">
-            <div class="duel-item">
+          <div class="duel-list" id="duel-list">
+            <div class="duel-item" data-duel-id="d1" data-bet="750" data-game="dice" data-user="@aleksey_k">
               <div class="duel-item__info">
                 <span class="duel-item__user">@aleksey_k · Кости</span>
                 <span class="duel-item__bet">Ставка: <strong>750 ★</strong></span>
@@ -60,7 +69,7 @@
               <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
             </div>
 
-            <div class="duel-item">
+            <div class="duel-item" data-duel-id="d2" data-bet="1250" data-game="crash" data-user="@marina_v">
               <div class="duel-item__info">
                 <span class="duel-item__user">@marina_v · Краш</span>
                 <span class="duel-item__bet">Ставка: <strong>1 250 ★</strong></span>
@@ -68,7 +77,7 @@
               <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
             </div>
 
-            <div class="duel-item">
+            <div class="duel-item" data-duel-id="d3" data-bet="2500" data-game="mines" data-user="@timur_pro">
               <div class="duel-item__info">
                 <span class="duel-item__user">@timur_pro · Мины</span>
                 <span class="duel-item__bet">Ставка: <strong>2 500 ★</strong></span>
@@ -84,13 +93,13 @@
         <div class="card">
           <div>
             <h2 class="card__title">Кошелёк</h2>
-            <p class="card__hint">Пополнение и история операций</p>
+            <p class="card__hint">Пополнение, вывод и история операций</p>
           </div>
 
           <div class="wallet-cards">
             <div class="wallet-card">
-              <span class="wallet-card__label">USDT</span>
-              <span class="wallet-card__amount">245,50 USDT</span>
+              <span class="wallet-card__label">USDT (демо)</span>
+              <span class="wallet-card__amount" id="wallet-usdt">245,50 USDT</span>
             </div>
             <div class="wallet-card">
               <span class="wallet-card__label">Stars</span>
@@ -98,9 +107,12 @@
             </div>
           </div>
 
-          <button class="btn" id="btn-deposit" type="button">Пополнить · 2 500 ★</button>
+          <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:8px;">
+            <button class="btn" id="btn-deposit" type="button">Пополнить ★</button>
+            <button class="btn btn--secondary" id="btn-withdraw" type="button">Вывести</button>
+          </div>
 
-          <div class="tx-list">
+          <div class="tx-list" id="tx-list">
             <div class="tx-item">
               <span>Победа · Краш</span>
               <span class="tx-item__pos">+1 075 ★</span>
@@ -110,7 +122,7 @@
               <span class="tx-item__neg">−500 ★</span>
             </div>
             <div class="tx-item">
-              <span>Пополнение</span>
+              <span>Бонус за вход</span>
               <span class="tx-item__pos">+5 000 ★</span>
             </div>
           </div>
@@ -122,7 +134,6 @@
   <div id="toast-root" class="toast-root"></div>
   <div id="sheet-root" class="sheet-root"></div>
 
-  <!-- Относительный путь ./src/main.js — Vite при сборке сам подставит сюда собранный CSS и JS -->
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
