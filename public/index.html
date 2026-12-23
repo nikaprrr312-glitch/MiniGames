@@ -8,7 +8,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Шапка: слева Аватар + Профиль и Баланс, справа Тема и Валюта -->
     <header class="topbar">
       <div class="topbar__left">
         <button class="profile-pill" id="btn-profile" type="button" aria-label="Профиль">
@@ -35,21 +34,17 @@
       </div>
     </header>
 
-    <!-- Навигация по вкладкам -->
     <nav class="tabs" role="tablist">
       <button class="tab is-active" data-tab="games" type="button">Игры</button>
       <button class="tab" data-tab="duels" type="button">Дуэли</button>
       <button class="tab" data-tab="wallet" type="button">Кошелёк</button>
     </nav>
 
-    <!-- Контент вкладок -->
     <main class="content">
-      <!-- Вкладка 1: Игры -->
       <section class="panel is-active" data-panel="games">
         <div class="card" id="app-card"></div>
       </section>
 
-      <!-- Вкладка 2: Дуэли -->
       <section class="panel" data-panel="duels">
         <div class="card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -88,7 +83,6 @@
         </div>
       </section>
 
-      <!-- Вкладка 3: Кошелёк -->
       <section class="panel" data-panel="wallet">
         <div class="card">
           <div>
@@ -123,7 +117,7 @@
             </div>
             <div class="tx-item">
               <span>Бонус за вход</span>
-              <span class="tx-item__pos">+5 000 ★</span>
+              <span class="tx-item__pos">+1 000 ★</span>
             </div>
           </div>
         </div>
