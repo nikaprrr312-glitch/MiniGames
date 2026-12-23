@@ -649,3 +649,369 @@
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+/* ============================================================
+   ВНУТРЕННИЕ КОНТРОЛЫ СОЛО-ИГР (Кости, Монетка, Мины, Угадай)
+   ============================================================ */
+
+/* Базовый сброс для любых кнопок внутри экрана игры */
+.card button,
+.card .btn,
+.card [role="button"] {
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Если у кнопки в игре вообще нет класса — не даём ей быть серой */
+.card button:not([class]) {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast),
+              background-color var(--duration-fast);
+}
+
+.card button:not([class]):active {
+  transform: scale(0.95);
+  border-color: var(--accent-green);
+  background: var(--accent-green-soft);
+}
+
+/* ---------- Кнопка "Назад / Меню" в игре ---------- */
+.menu,
+.back-btn,
+.game-back,
+.btn-secondary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast),
+              background-color var(--duration-fast);
+}
+
+.menu:active,
+.back-btn:active,
+.game-back:active,
+.btn-secondary:active,
+.btn-ghost:active {
+  transform: scale(0.95);
+  border-color: var(--accent-green);
+}
+
+/* ---------- Старое вертикальное меню (.menu__item) ---------- */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast);
+}
+
+.menu__item:active {
+  transform: scale(0.97);
+  border-color: var(--accent-green);
+}
+
+/* ---------- Выбор чисел / граней / вариантов (1, 2, 3...) ---------- */
+.chips,
+.numbers,
+.numbers-grid,
+.dice-faces,
+.options,
+.game-controls,
+.controls,
+.row,
+.bet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip,
+.number-btn,
+.num-btn,
+.face-btn,
+.dice-btn,
+.option,
+.option-btn,
+.choice-btn,
+.pick-btn {
+  min-width: 46px;
+  height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast),
+              background-color var(--duration-fast),
+              color var(--duration-fast),
+              box-shadow var(--duration-fast);
+}
+
+.chip:active,
+.number-btn:active,
+.num-btn:active,
+.face-btn:active,
+.dice-btn:active,
+.option-btn:active,
+.choice-btn:active,
+.pick-btn:active {
+  transform: scale(0.92);
+}
+
+/* Активное / выбранное число */
+.chip.is-active,
+.chip.active,
+.chip.selected,
+.number-btn.is-active,
+.number-btn.active,
+.num-btn.active,
+.face-btn.active,
+.dice-btn.active,
+.option-btn.active,
+.btn--active {
+  background: var(--accent-green-soft);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+  box-shadow: 0 0 0 1px var(--accent-green);
+}
+
+/* ---------- Панель ставки и быстрые кнопки (Мин / 1/2 / 2x / Макс) ---------- */
+.bet-panel,
+.bet-box,
+.bet-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+
+.bet-input-wrap,
+.bet-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 6px 8px 6px 14px;
+}
+
+.bet-input,
+.card input[type="number"],
+.card input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  outline: none;
+}
+
+.card input[type="number"] {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.bet-btn,
+.bet-minus,
+.bet-plus {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast),
+              background-color var(--duration-fast);
+}
+
+.bet-btn:active,
+.bet-minus:active,
+.bet-plus:active {
+  transform: scale(0.9);
+  border-color: var(--accent-green);
+}
+
+.quick-bets,
+.presets,
+.bet-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.quick-bet,
+.preset-btn,
+.bet-preset {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 10px 4px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: transform var(--duration-fast) var(--ease-out),
+              background-color var(--duration-fast),
+              border-color var(--duration-fast),
+              color var(--duration-fast);
+}
+
+.quick-bet:active,
+.preset-btn:active,
+.bet-preset:active {
+  transform: scale(0.94);
+  background: var(--accent-green-soft);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+/* ---------- Range-слайдер ставки (если есть в играх) ---------- */
+.card input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated);
+  outline: none;
+}
+
+.card input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  border: 3px solid var(--bg-card);
+  box-shadow: var(--glow-green);
+  cursor: pointer;
+}
+
+/* ---------- Крупная кнопка действия в игре ---------- */
+.game-action,
+.action-btn,
+.play-btn,
+.spin-btn {
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--accent-green);
+  color: #05130A;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: var(--glow-green);
+  transition: transform var(--duration-fast) var(--ease-out),
+              background-color var(--duration-fast);
+}
+
+.game-action:active,
+.action-btn:active,
+.play-btn:active,
+.spin-btn:active {
+  transform: scale(0.97);
+  background: var(--accent-green-hover);
+}
+
+.game-action:disabled,
+.action-btn:disabled,
+.play-btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* ---------- Заголовок/статус внутри игры ---------- */
+.game-header,
+.game-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.game-status,
+.game-result {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+/* ---------- Canvas внутри игр ---------- */
+.card canvas {
+  display: block;
+  margin: 0 auto;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  max-width: 100%;
+}
