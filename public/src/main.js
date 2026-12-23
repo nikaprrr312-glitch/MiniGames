@@ -3,9 +3,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 import { createApi } from "./api.js";
-import { initTheme, initTabs } from './js/ui.js';
-initTheme();
-initTabs();
+import { initTheme, initTabs } from "./js/ui.js";
 import { fmt } from "./games/solo/shared.js";
 import * as dice from "./games/solo/dice.js";
 import * as coin from "./games/solo/coin.js";
@@ -42,6 +40,16 @@ function applyTheme() {
 function setBalance(v) {
   profile.balance = Number(v);
   document.querySelectorAll("[data-balance]").forEach((el) => (el.textContent = `★ ${fmt(v)}`));
+}
+
+/* ---------- переключение экранов (табы) ---------- */
+function switchScreen(name) {
+  document.querySelectorAll("[data-screen]").forEach((s) => {
+    s.style.display = s.dataset.screen === name ? "flex" : "none";
+  });
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.classList.toggle("tab--active", t.dataset.tab === name);
+  });
 }
 
 /* ---------- авторизация и профиль (этап 2) ---------- */
@@ -136,6 +144,10 @@ async function showMenu() {
   currentGame?.destroy(); // отменяет анимации и досчитывает незавершённые раунды
   currentGame = null;
   tg?.BackButton?.hide();
+
+  // Переключаем видимый экран на "Игры"
+  switchScreen("games");
+
   const games = (await api.fetchGames()).filter((g) => MODULES[g.slug]);
   card.innerHTML = `
     <h1 class="card__title" id="greeting"></h1>
@@ -163,10 +175,15 @@ async function openGame(game) {
     renderError(e.message);
   }
 }
+
 tg?.BackButton?.onClick(() => { if (currentGame) showMenu().catch((e) => renderError(e.message)); });
 
 /* ---------- загрузка ---------- */
 async function boot() {
+  // Инициализация темы и табов — после того как DOM готов
+  initTheme();
+  initTabs();
+
   tg?.ready(); tg?.expand();
   if (tg) tg.onEvent("themeChanged", applyTheme);
   applyTheme();
