@@ -1,30 +1,38 @@
-// Угадай число 1–100: ×100·(1−комиссия). Анимация — «рулетка» чисел на Canvas.
+// Угадай число 1–100: ×100·(1−комиссия). Поддерживает ставки и Free-режим.
 import {
-  shellHTML, bindShell, setupCanvas, palette, tweenPool, easeOutCubic, resultHTML, gameConfig,
+  shellHTML, bindShell, setupCanvas, palette, tweenPool,
+  easeOutCubic, resultHTML, gameConfig, haptic,
 } from "./shared.js";
 
-export function mount({ root, game, balance, api, setBalance, onBack }) {
+export function mount({ root, game, balance, api, setBalance, onBack, freePlay = false }) {
   const cfg = gameConfig(game);
-  root.innerHTML = shellHTML(game.title, cfg, balance);
-  const ui = bindShell(root, cfg, { onBack });
+  root.innerHTML = shellHTML(game.title, cfg, balance, { freePlay });
+  const ui = bindShell(root, cfg, { onBack, freePlay });
   const pool = tweenPool();
-  const { ctx: c, size } = setupCanvas(ui.canvas);
-  const colors = palette();
+  const { ctx: c, size } = setupCanvas(ui.canvas, 220);
 
   let busy = false, destroyed = false, liveSession = null;
 
   ui.pickRoot.innerHTML = `
-    <input class="field pick-input" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="Ваше число: 1–100">`;
-  ui.info(`Выплата ×${(100 * (1 - cfg.commission)).toFixed(2)} при точном попадании`);
+    <input class="field pick-input" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="Введите число от 1 до 100">`;
+  ui.info(freePlay ? "Угадайте загаданное число (1–100)" : `Выплата ×${(100 * (1 - cfg.commission)).toFixed(2)} при попадании`);
   const input = ui.pickRoot.querySelector(".pick-input");
 
-  function drawNumber(n, scale = 1, color = colors.text) {
+  function drawNumber(n, scale = 1, color = null) {
+    const colors = palette();
     c.clearRect(0, 0, size, size);
     c.save();
     c.translate(size / 2, size / 2);
     c.scale(scale, scale);
-    c.fillStyle = color;
-    c.font = "bold 84px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+
+    if (color) {
+      c.shadowColor = color;
+      c.shadowBlur = 22;
+    }
+    c.fillStyle = color || colors.text;
+    c.font = "800 78px 'JetBrains Mono', monospace";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
     c.fillText(String(n), 0, 0);
     c.restore();
   }
@@ -33,30 +41,59 @@ export function mount({ root, game, balance, api, setBalance, onBack }) {
   async function play() {
     if (busy) return;
     const pick = Math.floor(Number(input.value));
-    if (!Number.isInteger(pick) || pick < 1 || pick > 100) return ui.error("Введите число от 1 до 100");
-    if (!ui.validAmount()) return ui.error(`Ставка ${cfg.min_bet}–${cfg.max_bet} ★`);
-    busy = true; ui.busy(true); ui.error(""); ui.result("");
+    if (!Number.isInteger(pick) || pick < 1 || pick > 100) {
+      haptic("warning");
+      return ui.error("Введите число от 1 до 100");
+    }
+    if (!ui.validAmount()) {
+      haptic("warning");
+      return ui.error(`Ставка ${cfg.min_bet}–${cfg.max_bet} ★`);
+    }
+
+    busy = true; ui.busy(true); ui.error(""); ui.result(""); ui.setOutcome(null);
+    haptic("medium");
+
     try {
-      const placed = await api.placeBet("guess", ui.amount(), pick);
-      if (destroyed) return;
-      liveSession = placed.session_id;
-      setBalance(placed.balance);
+      let n, win, payout = 0;
 
-      await pool.run(800, (t) => drawNumber(1 + (Math.floor(t * 40) % 100), 1 + 0.05 * Math.sin(t * 30)));
-      const fin = await api.finishBet(liveSession, "play");
-      liveSession = null;
-      setBalance(fin.balance);
+      if (freePlay) {
+        await pool.run(750, (t) => drawNumber(1 + (Math.floor(t * 45) % 100), 1 + 0.06 * Math.sin(t * 30)));
+        n = 1 + Math.floor(Math.random() * 100);
+        win = n === pick;
+      } else {
+        const placed = await api.placeBet("guess", ui.amount(), pick);
+        if (destroyed) return;
+        liveSession = placed.session_id;
+        setBalance(placed.balance);
+
+        await pool.run(750, (t) => drawNumber(1 + (Math.floor(t * 45) % 100), 1 + 0.06 * Math.sin(t * 30)));
+        const fin = await api.finishBet(liveSession, "play");
+        liveSession = null;
+        setBalance(fin.balance);
+        if (destroyed) return;
+
+        n = fin.result.number;
+        win = fin.win;
+        payout = fin.payout;
+      }
+
+      const colors = palette();
+      const col = win ? colors.accent : colors.red;
+      await pool.run(380, (t) => drawNumber(n, 1 + (1 - easeOutCubic(t)) * 0.18, col));
       if (destroyed) return;
 
-      const n = fin.result.number;
-      const col = fin.win ? "#22a06b" : colors.text;
-      await pool.run(400, (t) => drawNumber(n, 1 + (1 - easeOutCubic(t)) * 0.15, col));
-      if (destroyed) return;
-      ui.info(`Загадано: ${n} · ваше число: ${pick}`);
-      ui.result(resultHTML(fin.win, fin.payout));
-      root.querySelector(".game__retry").addEventListener("click", () => { ui.result(""); drawNumber("?"); });
+      haptic(win ? "success" : "error");
+      ui.setOutcome(win ? "win" : "lose");
+      ui.info(`Загадано: ${n} · ваше: ${pick}`);
+      ui.result(resultHTML(win, payout, { freePlay }));
+      root.querySelector(".game__retry")?.addEventListener("click", () => {
+        haptic("light");
+        ui.result("");
+        ui.setOutcome(null);
+        drawNumber("?");
+      });
     } catch (e) {
-      if (!destroyed) ui.error(e.message);
+      if (!destroyed) { haptic("error"); ui.error(e.message); }
     } finally {
       busy = false;
       if (!destroyed) ui.busy(false);

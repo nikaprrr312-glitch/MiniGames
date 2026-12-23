@@ -1,1017 +1,191 @@
 /* ============================================================
-   КОМПОНЕНТЫ
+   УНИФИЦИРОВАННАЯ ОБОЛОЧКА СОЛО-ИГР (shared.js + dice.js)
    ============================================================ */
-
-/* ---------- Topbar ---------- */
-.topbar {
+.game-shell {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
+  width: 100%;
 }
 
-.topbar__label {
-  display: block;
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-}
-
-.topbar__value {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  transition: transform var(--duration-fast) var(--ease-spring);
-}
-
-.topbar__value.is-pulsing,
-.wallet-card__value.is-pulsing {
-  animation: balancePulse 360ms var(--ease-spring);
-}
-
-@keyframes balancePulse {
-  0% { transform: scale(1); color: var(--text-primary); }
-  45% { transform: scale(1.07); color: var(--accent-green); }
-  100% { transform: scale(1); color: var(--text-primary); }
-}
-
-.topbar__actions {
+.game__top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.icon-btn,
-.currency-btn {
+.btn-back {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: var(--radius-sm);
   height: 36px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out),
-              background-color var(--duration-fast),
-              border-color var(--duration-fast);
+  transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast);
 }
 
-.icon-btn {
-  width: 36px;
-  padding: 0;
-}
-
-.currency-btn {
-  padding: 0 12px;
-}
-
-.icon-btn:active,
-.currency-btn:active {
+.btn-back:active {
   transform: scale(0.94);
-}
-
-.icon-btn svg {
-  transition: transform 320ms var(--ease-spring);
-}
-
-[data-theme="dark"] .icon-sun { display: none; }
-[data-theme="dark"] .icon-moon { display: block; }
-[data-theme="light"] .icon-sun { display: block; }
-[data-theme="light"] .icon-moon { display: none; }
-
-/* ---------- Tabs с плавающей плашкой ---------- */
-.tabs {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: var(--bg-tabs);
-  padding: 4px;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-  border: 1px solid var(--border-color);
-}
-
-.tabs__indicator {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  bottom: 4px;
-  width: calc((100% - 8px) / 3);
-  border-radius: var(--radius-full);
-  background: var(--tab-pill);
-  box-shadow: var(--tab-pill-shadow);
-  transform: translateX(0%);
-  transition: transform 320ms var(--ease-out);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.tab {
-  position: relative;
-  z-index: 1;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-full);
-  padding: 10px 4px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: color var(--duration-normal) var(--ease-out);
-}
-
-.tab--active {
-  color: var(--tab-pill-text);
-  font-weight: 800;
-}
-
-/* ---------- Screens ---------- */
-.screens {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.screen {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 24px;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(8px) scale(0.99);
-  transition: opacity var(--duration-normal) var(--ease-out),
-              transform var(--duration-normal) var(--ease-out),
-              visibility var(--duration-normal);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.screen--active {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0) scale(1);
-  z-index: 2;
-}
-
-.screen::-webkit-scrollbar {
-  width: 4px;
-}
-.screen::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 4px;
-}
-
-/* ---------- Кошелёк ---------- */
-.wallet-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.wallet-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-shadow: var(--shadow-card);
-}
-
-.wallet-card__label {
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.wallet-card__value {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-
-.btn-primary {
-  width: 100%;
-  border: none;
-  border-radius: var(--radius-full);
-  padding: 15px 18px;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  color: #05130A;
-  background: var(--accent-green);
-  box-shadow: var(--glow-green);
-  cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out),
-              background-color var(--duration-fast),
-              box-shadow var(--duration-fast);
-}
-
-.btn-primary:active {
-  transform: scale(0.97);
-  background: var(--accent-green-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-/* ---------- История транзакций ---------- */
-.tx-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.tx-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  font-size: 14px;
-  box-shadow: var(--shadow-card);
-}
-
-.tx-row__title {
-  color: var(--text-primary);
-  font-weight: 500;
-}
-
-.tx-row__amount {
-  font-weight: 800;
-  font-size: 14px;
-}
-
-.tx-row__amount--plus { color: var(--accent-green); }
-.tx-row__amount--minus { color: var(--accent-red); }
-
-/* ---------- Дуэли ---------- */
-.duel-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.duel-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  box-shadow: var(--shadow-card);
-  transition: transform var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast);
-}
-
-.duel-card:active {
-  transform: scale(0.99);
-}
-
-.duel-card__user {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin-bottom: 4px;
-}
-
-.dot {
-  color: var(--text-muted);
-}
-
-.duel-card__game {
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.duel-card__bet {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.btn-pill {
-  border: none;
-  border-radius: var(--radius-full);
-  padding: 9px 18px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform var(--duration-fast) var(--ease-out),
-              filter var(--duration-fast);
-}
-
-.btn-pill--accept {
-  background: var(--accent-green);
-  color: #05130A;
-}
-
-.btn-pill:active {
-  transform: scale(0.94);
-}
-
-/* ---------- Общий .card для main.js (лобби, ник, ошибки, соло-игры) ---------- */
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-}
-
-.card__title {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-.card__hint {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-.card__row {
-  font-size: 14px;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* ---------- Поля ввода и кнопки форм ---------- */
-.field {
-  width: 100%;
-  height: 48px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0 14px;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  outline: none;
-  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
-}
-
-.field::placeholder {
-  color: var(--text-muted);
-}
-
-.field:focus {
   border-color: var(--accent-green);
-  box-shadow: 0 0 0 3px var(--accent-green-soft);
 }
 
-.btn {
+.game__balance,
+.game__badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 46px;
-  padding: 12px 20px;
-  border: none;
+  height: 36px;
+  padding: 0 14px;
   border-radius: var(--radius-full);
-  background: var(--accent-green);
-  color: #05130A;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: var(--glow-green);
-  transition: transform var(--duration-fast) var(--ease-out),
-              background-color var(--duration-fast),
-              opacity var(--duration-fast);
-}
-
-.btn:active {
-  transform: scale(0.97);
-  background: var(--accent-green-hover);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-.error {
-  min-height: 18px;
-  font-size: 13px;
-  color: var(--accent-red);
-  font-weight: 600;
-}
-
-/* ---------- Динамическая сетка игр в лобби ---------- */
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.game-tile {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 13px 12px;
-  text-align: left;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--text-primary);
-  font-family: inherit;
-  box-shadow: var(--shadow-card);
-  transition: border-color var(--duration-fast),
-              transform var(--duration-fast) var(--ease-out),
-              box-shadow var(--duration-fast);
-}
-
-.game-tile:active {
-  transform: scale(0.96);
-}
-
-.game-tile--selected {
-  border-color: var(--accent-green);
-  box-shadow: 0 0 0 1px var(--accent-green), var(--glow-green);
-}
-
-.game-tile__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.game-tile__name {
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.game-tile__odds {
-  font-size: 12px;
   font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
 }
 
-.game-tile--selected .game-tile__odds {
+.game__badge {
   color: var(--accent-green);
-}
-
-.game-tile__chance {
-  font-size: 12px;
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-}
-
-/* ---------- Skeleton / Spinner ---------- */
-.spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--border-strong);
-  border-top-color: var(--accent-green);
-  border-radius: 50%;
-  animation: spin 750ms linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.skeleton {
-  border-radius: var(--radius-sm);
-  background: linear-gradient(
-    90deg,
-    var(--bg-card) 25%,
-    var(--bg-elevated) 50%,
-    var(--bg-card) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.3s infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* ---------- Игровое поле (для соло-игр) ---------- */
-.playfield {
-  background: var(--bg-card);
-  border: 2px solid var(--border-color);
-  border-radius: var(--radius-xl);
-  min-height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 320ms var(--ease-out),
-              box-shadow 320ms var(--ease-out);
-}
-
-.playfield--win {
-  border-color: var(--accent-green);
-  box-shadow: var(--glow-green);
-}
-
-.playfield--lose {
-  border-color: var(--accent-red);
-  box-shadow: 0 0 24px var(--accent-red-soft);
-}
-
-/* ---------- Toast ---------- */
-.toast-root {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: none;
-  width: min(92vw, 360px);
-}
-
-.toast {
-  width: 100%;
-  padding: 12px 16px;
-  border-radius: var(--radius-full);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: var(--shadow-card);
-  text-align: center;
-  animation: toastIn 240ms var(--ease-spring) forwards;
-}
-
-.toast--success {
-  background: var(--accent-green);
-  color: #05130A;
-  border-color: transparent;
-}
-
-.toast--error {
-  background: var(--accent-red);
-  color: #FFFFFF;
-  border-color: transparent;
-}
-
-.toast--warning {
-  background: var(--accent-blue);
-  color: #FFFFFF;
-  border-color: transparent;
-}
-
-.toast.is-leaving {
-  animation: toastOut 180ms var(--ease-out) forwards;
-}
-
-@keyframes toastIn {
-  from { opacity: 0; transform: translateY(-16px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes toastOut {
-  to { opacity: 0; transform: translateY(-12px) scale(0.96); }
-}
-
-/* ---------- Модальное окно ---------- */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  animation: fadeIn 180ms var(--ease-out);
-}
-
-.modal-sheet {
-  width: 100%;
-  max-width: 480px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border-strong);
-  border-radius: 22px 22px 0 0;
-  padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  animation: sheetUp 260ms var(--ease-out);
-}
-
-.modal-sheet__title {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-/* ============================================================
-   ВНУТРЕННИЕ КОНТРОЛЫ СОЛО-ИГР (Кости, Монетка, Мины, Угадай)
-   ============================================================ */
-
-/* Базовый сброс для любых кнопок внутри экрана игры */
-.card button,
-.card .btn,
-.card [role="button"] {
-  font-family: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Если у кнопки в игре вообще нет класса — не даём ей быть серой */
-.card button:not([class]) {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 10px 14px;
-  font-size: 14px;
-  font-weight: 700;
-  transition: transform var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast),
-              background-color var(--duration-fast);
-}
-
-.card button:not([class]):active {
-  transform: scale(0.95);
-  border-color: var(--accent-green);
+  border-color: var(--accent-green-soft);
   background: var(--accent-green-soft);
 }
 
-/* ---------- Кнопка "Назад / Меню" в игре ---------- */
-.menu,
-.back-btn,
-.game-back,
-.btn-secondary,
-.btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast),
-              background-color var(--duration-fast);
-}
-
-.menu:active,
-.back-btn:active,
-.game-back:active,
-.btn-secondary:active,
-.btn-ghost:active {
-  transform: scale(0.95);
-  border-color: var(--accent-green);
-}
-
-/* ---------- Старое вертикальное меню (.menu__item) ---------- */
-.menu {
+.game__header {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game__info {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.game__stage.playfield {
+  min-height: 236px;
+  padding: 8px;
+}
+
+.game__stage canvas {
   background: transparent;
   border: none;
-  padding: 0;
 }
 
-.menu__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: var(--shadow-card);
-  transition: transform var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast);
-}
-
-.menu__item:active {
-  transform: scale(0.97);
-  border-color: var(--accent-green);
-}
-
-/* ---------- Выбор чисел / граней / вариантов (1, 2, 3...) ---------- */
-.chips,
-.numbers,
-.numbers-grid,
-.dice-faces,
-.options,
-.game-controls,
-.controls,
-.row,
-.bet-row {
-  display: flex;
-  flex-wrap: wrap;
+/* Сетка выбора 1-6 и 1-3 / 4-6 */
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 8px;
-  align-items: center;
-  justify-content: center;
 }
 
-.chip,
-.number-btn,
-.num-btn,
-.face-btn,
-.dice-btn,
-.option,
-.option-btn,
-.choice-btn,
 .pick-btn {
-  min-width: 46px;
-  height: 44px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 6px;
   border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 15px;
   font-weight: 800;
-  cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast),
-              background-color var(--duration-fast),
-              color var(--duration-fast),
-              box-shadow var(--duration-fast);
-}
-
-.chip:active,
-.number-btn:active,
-.num-btn:active,
-.face-btn:active,
-.dice-btn:active,
-.option-btn:active,
-.choice-btn:active,
-.pick-btn:active {
-  transform: scale(0.92);
-}
-
-/* Активное / выбранное число */
-.chip.is-active,
-.chip.active,
-.chip.selected,
-.number-btn.is-active,
-.number-btn.active,
-.num-btn.active,
-.face-btn.active,
-.dice-btn.active,
-.option-btn.active,
-.btn--active {
-  background: var(--accent-green-soft);
-  border-color: var(--accent-green);
-  color: var(--accent-green);
-  box-shadow: 0 0 0 1px var(--accent-green);
-}
-
-/* ---------- Панель ставки и быстрые кнопки (Мин / 1/2 / 2x / Макс) ---------- */
-.bet-panel,
-.bet-box,
-.bet-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-shadow: var(--shadow-card);
-}
-
-.bet-input-wrap,
-.bet-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 6px 8px 6px 14px;
-}
-
-.bet-input,
-.card input[type="number"],
-.card input[type="text"] {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: 800;
-  outline: none;
-}
-
-.card input[type="number"] {
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-}
-
-.bet-btn,
-.bet-minus,
-.bet-plus {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: 18px;
-  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast),
-              background-color var(--duration-fast);
-}
-
-.bet-btn:active,
-.bet-minus:active,
-.bet-plus:active {
-  transform: scale(0.9);
-  border-color: var(--accent-green);
-}
-
-.quick-bets,
-.presets,
-.bet-presets {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.quick-bet,
-.preset-btn,
-.bet-preset {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  padding: 10px 4px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  text-align: center;
+  gap: 6px;
   transition: transform var(--duration-fast) var(--ease-out),
               background-color var(--duration-fast),
               border-color var(--duration-fast),
               color var(--duration-fast);
 }
 
-.quick-bet:active,
-.preset-btn:active,
-.bet-preset:active {
-  transform: scale(0.94);
+.pick-btn--wide {
+  grid-column: span 3;
+}
+
+.pick-btn__sub {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.pick-btn.is-active {
   background: var(--accent-green-soft);
   border-color: var(--accent-green);
   color: var(--accent-green);
+  box-shadow: 0 0 0 1px var(--accent-green);
 }
 
-/* ---------- Range-слайдер ставки (если есть в играх) ---------- */
-.card input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--bg-elevated);
-  outline: none;
+/* Строка ставки: инпут слева + 4 чипа справа */
+.bet__row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr;
+  gap: 8px;
+  align-items: center;
 }
 
-.card input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent-green);
-  border: 3px solid var(--bg-card);
-  box-shadow: var(--glow-green);
-  cursor: pointer;
-}
-
-/* ---------- Крупная кнопка действия в игре ---------- */
-.game-action,
-.action-btn,
-.play-btn,
-.spin-btn {
-  width: 100%;
-  min-height: 48px;
-  border: none;
-  border-radius: var(--radius-full);
-  background: var(--accent-green);
-  color: #05130A;
-  font-size: 15px;
+.bet-input-wrap__icon {
+  font-size: 14px;
   font-weight: 800;
-  box-shadow: var(--glow-green);
-  transition: transform var(--duration-fast) var(--ease-out),
-              background-color var(--duration-fast);
+  color: var(--accent-green);
 }
 
-.game-action:active,
-.action-btn:active,
-.play-btn:active,
-.spin-btn:active {
-  transform: scale(0.97);
-  background: var(--accent-green-hover);
+.bet__chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
-.game-action:disabled,
-.action-btn:disabled,
-.play-btn:disabled {
-  opacity: 0.45;
-  box-shadow: none;
-  pointer-events: none;
+.bet__chips .chip {
+  min-width: 0;
+  height: 44px;
+  padding: 0 4px;
+  font-size: 12px;
+  border-radius: var(--radius-md);
 }
 
-/* ---------- Заголовок/статус внутри игры ---------- */
-.game-header,
-.game-top {
+.bet__meta {
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Баннер результата */
+.result-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-}
-
-.game-status,
-.game-result {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  color: var(--text-primary);
-}
-
-/* ---------- Canvas внутри игр ---------- */
-.card canvas {
-  display: block;
-  margin: 0 auto;
+  gap: 12px;
+  padding: 12px 16px;
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  max-width: 100%;
+}
+
+.result-banner.is-win {
+  border-color: var(--accent-green);
+  background: var(--accent-green-soft);
+}
+
+.result-banner.is-lose {
+  border-color: var(--accent-red);
+  background: var(--accent-red-soft);
+}
+
+.game__verdict {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
 }
