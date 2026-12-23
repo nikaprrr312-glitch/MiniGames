@@ -1,140 +1,128 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
-  />
-  <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#0D0E12" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Mini Games</title>
-
-  <!-- Telegram WebApp SDK -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Обязательный SDK Telegram Mini Apps — должен загружаться ДО main.js -->
+  <script src="https://telegram.org"></script>
 </head>
 <body>
-  <div class="app-container">
-    <main class="app-shell">
+  <div class="app">
+    <!-- Шапка с балансом и переключателем темы -->
+    <header class="topbar">
+      <div class="topbar__balance">
+        <span class="topbar__label">Баланс кошелька</span>
+        <span class="topbar__value" data-balance>0 ★</span>
+      </div>
 
-      <!-- Верхняя шапка -->
-      <header class="topbar">
-        <div class="topbar__balance">
-          <span class="topbar__label">Баланс кошелька</span>
-          <div class="topbar__value num" data-balance>0 ★</div>
-        </div>
+      <div class="topbar__actions">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">
+          <span class="theme-toggle__sun">☀</span>
+          <span class="theme-toggle__moon">☾</span>
+        </button>
 
-        <div class="topbar__actions">
-          <button
-            class="icon-btn"
-            id="theme-toggle"
-            type="button"
-            aria-label="Переключить тему"
-            title="Тема"
-          >
-            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-            </svg>
-            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-            </svg>
-          </button>
+        <button class="currency-pill" id="currency-btn" type="button">
+          <span>Stars</span>
+          <span>▾</span>
+        </button>
+      </div>
+    </header>
 
-          <button class="currency-btn" id="currency-btn" type="button">
-            <span>Stars</span>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m6 9 6 6 6-6"/>
-            </svg>
-          </button>
-        </div>
-      </header>
+    <!-- Навигация по вкладкам -->
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-tab="games" type="button">Игры</button>
+      <button class="tab" data-tab="duels" type="button">Дуэли</button>
+      <button class="tab" data-tab="wallet" type="button">Кошелёк</button>
+    </nav>
 
-      <!-- Табы с плавающим индикатором -->
-      <nav class="tabs" role="tablist" aria-label="Разделы">
-        <div class="tabs__indicator" aria-hidden="true"></div>
-        <button class="tab tab--active" data-tab="games" role="tab" aria-selected="true" type="button">Игры</button>
-        <button class="tab" data-tab="duels" role="tab" aria-selected="false" type="button">Дуэли</button>
-        <button class="tab" data-tab="wallet" role="tab" aria-selected="false" type="button">Кошелёк</button>
-      </nav>
+    <!-- Контент вкладок -->
+    <main class="content">
+      <!-- Вкладка 1: Игры (рендерится динамически из main.js) -->
+      <section class="panel is-active" data-panel="games">
+        <div class="card" id="app-card"></div>
+      </section>
 
-      <!-- Контент экранов -->
-      <div class="screens">
-
-        <!-- ЭКРАН 1: ИГРЫ (сюда main.js монтирует лобби и соло-игры) -->
-        <section class="screen screen--active" data-screen="games">
-          <div class="card" id="app-card"></div>
-        </section>
-
-        <!-- ЭКРАН 2: ДУЭЛИ -->
-        <section class="screen" data-screen="duels">
-          <div class="duel-list" id="duel-list">
-            <article class="duel-card">
-              <div class="duel-card__info">
-                <div class="duel-card__user">@aleksey_k <span class="dot">·</span> <span class="duel-card__game">Кости</span></div>
-                <div class="duel-card__bet">Ставка: <strong class="num">750 ★</strong></div>
-              </div>
-              <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
-            </article>
-
-            <article class="duel-card">
-              <div class="duel-card__info">
-                <div class="duel-card__user">@marina_v <span class="dot">·</span> <span class="duel-card__game">Краш</span></div>
-                <div class="duel-card__bet">Ставка: <strong class="num">1 250 ★</strong></div>
-              </div>
-              <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
-            </article>
-
-            <article class="duel-card">
-              <div class="duel-card__info">
-                <div class="duel-card__user">@timur_pro <span class="dot">·</span> <span class="duel-card__game">Мины</span></div>
-                <div class="duel-card__bet">Ставка: <strong class="num">2 500 ★</strong></div>
-              </div>
-              <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
-            </article>
+      <!-- Вкладка 2: Дуэли -->
+      <section class="panel" data-panel="duels">
+        <div class="card">
+          <div>
+            <h2 class="card__title">Открытые дуэли</h2>
+            <p class="card__hint">Бросьте вызов другу или примите ставку</p>
           </div>
-        </section>
 
-        <!-- ЭКРАН 3: КОШЕЛЁК -->
-        <section class="screen" data-screen="wallet">
-          <div class="wallet-grid">
+          <div class="duel-list">
+            <div class="duel-item">
+              <div class="duel-item__info">
+                <span class="duel-item__user">@aleksey_k · Кости</span>
+                <span class="duel-item__bet">Ставка: <strong>750 ★</strong></span>
+              </div>
+              <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
+            </div>
+
+            <div class="duel-item">
+              <div class="duel-item__info">
+                <span class="duel-item__user">@marina_v · Краш</span>
+                <span class="duel-item__bet">Ставка: <strong>1 250 ★</strong></span>
+              </div>
+              <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
+            </div>
+
+            <div class="duel-item">
+              <div class="duel-item__info">
+                <span class="duel-item__user">@timur_pro · Мины</span>
+                <span class="duel-item__bet">Ставка: <strong>2 500 ★</strong></span>
+              </div>
+              <button class="btn-pill btn-pill--accept" data-accept-duel type="button">Принять</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Вкладка 3: Кошелёк -->
+      <section class="panel" data-panel="wallet">
+        <div class="card">
+          <div>
+            <h2 class="card__title">Кошелёк</h2>
+            <p class="card__hint">Пополнение и история операций</p>
+          </div>
+
+          <div class="wallet-cards">
             <div class="wallet-card">
               <span class="wallet-card__label">USDT</span>
-              <strong class="wallet-card__value num">245,50 USDT</strong>
+              <span class="wallet-card__amount">245,50 USDT</span>
             </div>
             <div class="wallet-card">
               <span class="wallet-card__label">Stars</span>
-              <strong class="wallet-card__value num" data-balance>0 ★</strong>
+              <span class="wallet-card__amount" data-balance>0 ★</span>
             </div>
           </div>
 
-          <button class="btn-primary" id="btn-deposit" type="button">
-            Пополнить · 2 500 ★
-          </button>
+          <button class="btn" id="btn-deposit" type="button">Пополнить · 2 500 ★</button>
 
           <div class="tx-list">
-            <div class="tx-row">
-              <span class="tx-row__title">Победа · Краш</span>
-              <span class="tx-row__amount tx-row__amount--plus num">+1 075 ★</span>
+            <div class="tx-item">
+              <span>Победа · Краш</span>
+              <span class="tx-item__pos">+1 075 ★</span>
             </div>
-            <div class="tx-row">
-              <span class="tx-row__title">Дуэль · @dmitry_s</span>
-              <span class="tx-row__amount tx-row__amount--minus num">−500 ★</span>
+            <div class="tx-item">
+              <span>Дуэль · @dmitry_s</span>
+              <span class="tx-item__neg">−500 ★</span>
             </div>
-            <div class="tx-row">
-              <span class="tx-row__title">Пополнение</span>
-              <span class="tx-row__amount tx-row__amount--plus num">+5 000 ★</span>
+            <div class="tx-item">
+              <span>Пополнение</span>
+              <span class="tx-item__pos">+5 000 ★</span>
             </div>
           </div>
-        </section>
-
-      </div>
+        </div>
+      </section>
     </main>
   </div>
 
-  <!-- Контейнер для тостов -->
-  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <div id="sheet-root" class="sheet-root"></div>
 
-  <script type="module" src="/src/main.js"></script>
+  <!-- Относительный путь ./src/main.js — Vite при сборке сам подставит сюда собранный CSS и JS -->
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
