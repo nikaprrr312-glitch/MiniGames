@@ -5,9 +5,7 @@ import "./styles/components.css";
 import { createApi } from "./api.js";
 import {
   initTheme,
-  initTabs,
   showToast,
-  openSheet,
   haptic,
   animateNumber,
   pulseElement,
@@ -74,7 +72,6 @@ const rawApi = createApi({
 const localBetSessions = new Map();
 const api = {
   fetchGames: () => rawApi.fetchGames(),
-
   async placeBet(slug, amount, payload) {
     if (!guestMode && session?.token) return rawApi.placeBet(slug, amount, payload);
     const bet = Number(amount);
@@ -91,7 +88,6 @@ const api = {
     }
     return { session_id: sid, balance: nextBal };
   },
-
   async finishBet(sid, action, extra = {}) {
     if (!guestMode && session?.token && !String(sid).startsWith("demo_")) {
       return rawApi.finishBet(sid, action, extra);
@@ -103,10 +99,7 @@ const api = {
     if (s.slug === "dice") {
       localBetSessions.delete(sid);
       const roll = 1 + Math.floor(Math.random() * 6);
-      const win =
-        s.payload?.type === "exact"
-          ? roll === s.payload.value
-          : roll >= s.payload.from && roll <= s.payload.to;
+      const win = s.payload?.type === "exact" ? roll === s.payload.value : roll >= s.payload.from && roll <= s.payload.to;
       const mult = s.payload?.type === "exact" ? 5.7 : 1.9;
       const payout = win ? Math.round(s.amount * mult) : 0;
       recordRound(win, payout, "Кости");
@@ -125,11 +118,7 @@ const api = {
     if (s.slug === "guess") {
       localBetSessions.delete(sid);
       const number = 1 + Math.floor(Math.random() * 100);
-      const target =
-        typeof s.payload === "object" && s.payload !== null
-          ? s.payload.value ?? s.payload.number
-          : s.payload;
-      const win = number === Number(target);
+      const win = number === s.payload;
       const payout = win ? Math.round(s.amount * 95) : 0;
       recordRound(win, payout, "Угадай число");
       return { balance: cur + payout, win, payout, result: { number } };
@@ -138,52 +127,26 @@ const api = {
     if (s.slug === "mines") {
       if (action === "cancel") {
         localBetSessions.delete(sid);
-        return {
-          balance: cur + s.amount,
-          finished: true,
-          win: false,
-          payout: 0,
-          result: { opened: s.opened, mines: s.mines },
-        };
+        return { balance: cur + s.amount, finished: true, win: false, payout: 0, result: { opened: s.opened, mines: s.mines } };
       }
       if (action === "cashout") {
         localBetSessions.delete(sid);
         const mult = calcMinesMult(s.opened.length);
         const payout = Math.round(s.amount * mult);
         recordRound(true, payout, "Мины 5×5");
-        return {
-          balance: cur + payout,
-          finished: true,
-          win: true,
-          multiplier: mult,
-          payout,
-          result: { opened: s.opened, mines: s.mines },
-        };
+        return { balance: cur + payout, finished: true, win: true, multiplier: mult, payout, result: { opened: s.opened, mines: s.mines } };
       }
       if (action === "open") {
         const cell = extra.cell;
         if (s.mines.includes(cell)) {
           localBetSessions.delete(sid);
           recordRound(false, 0, "Мины 5×5");
-          return {
-            balance: cur,
-            finished: true,
-            win: false,
-            multiplier: 0,
-            payout: 0,
-            result: { opened: s.opened, mines: s.mines },
-          };
+          return { balance: cur, finished: true, win: false, multiplier: 0, payout: 0, result: { opened: s.opened, mines: s.mines } };
         }
         s.opened.push(cell);
-        return {
-          balance: cur,
-          finished: false,
-          opened: s.opened,
-          multiplier: calcMinesMult(s.opened.length),
-        };
+        return { balance: cur, finished: false, opened: s.opened, multiplier: calcMinesMult(s.opened.length) };
       }
     }
-
     throw new Error("Неизвестная игра");
   },
 };
@@ -214,6 +177,45 @@ function prependTx(label, delta) {
   list.prepend(el);
 }
 
+/* Автономная нижняя шторка */
+function showModal({ title, bodyHtml, actions }) {
+  const root = document.getElementById("sheet-root");
+  if (!root) return Promise.resolve("");
+  return new Promise((resolve) => {
+    const btnsHtml = actions
+      .map(
+        (a, i) =>
+          `<button class="btn ${i === actions.length - 1 && actions.length > 1 ? "btn--secondary" : ""}" data-val="${a.value}" type="button">${a.label}</button>`
+      )
+      .join("");
+
+    root.innerHTML = `
+      <div class="sheet-backdrop">
+        <div class="sheet">
+          <h3 class="card__title">${title}</h3>
+          <div>${bodyHtml}</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">${btnsHtml}</div>
+        </div>
+      </div>`;
+
+    const close = (val) => {
+      root.innerHTML = "";
+      resolve(val);
+    };
+
+    root.querySelector(".sheet-backdrop")?.addEventListener("click", (e) => {
+      if (e.target.classList.contains("sheet-backdrop")) close("");
+    });
+
+    root.querySelectorAll("[data-val]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        haptic("light");
+        close(btn.dataset.val);
+      });
+    });
+  });
+}
+
 function applyTelegramTheme() {
   for (const [key, value] of Object.entries(tg?.themeParams ?? {})) {
     if (value) {
@@ -225,10 +227,7 @@ function applyTelegramTheme() {
 function formatBalanceText(v) {
   const num = Number(v) || 0;
   if (currencyMode === "usdt") {
-    return `${(num * 0.013).toLocaleString("ru-RU", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })} USDT`;
+    return `${(num * 0.013).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
   }
   return `${fmt(num)} ★`;
 }
@@ -273,15 +272,12 @@ function switchTab(targetTab) {
     tg?.BackButton?.hide();
     card.dataset.needMenu = "1";
   }
-
   document.querySelectorAll(".tab").forEach((t) => {
     t.classList.toggle("is-active", t.dataset.tab === targetTab);
   });
-
   document.querySelectorAll(".panel").forEach((p) => {
     p.classList.toggle("is-active", p.dataset.panel === targetTab);
   });
-
   if (targetTab === "games" && card.dataset.needMenu === "1") {
     delete card.dataset.needMenu;
     showMenu().catch((e) => renderError(e.message));
@@ -319,9 +315,7 @@ async function pgrest(query, init = {}, retried = false) {
 }
 
 async function fetchProfile() {
-  const res = await pgrest(
-    `?telegram_id=eq.${session.telegramId}&select=id,nickname,balance`
-  );
+  const res = await pgrest(`?telegram_id=eq.${session.telegramId}&select=id,nickname,balance`);
   if (!res.ok) throw new Error(`Не удалось загрузить профиль (${res.status}).`);
   const rows = await res.json();
   return rows[0] ?? null;
@@ -440,11 +434,7 @@ async function showMenu() {
 
   const tilesHtml = ALL_GAMES.map((g) => {
     const badge = isFree ? "Free" : g.serverBet ? g.odds : "Free · Демо";
-    const sub = isFree
-      ? "Соло и с друзьями"
-      : g.serverBet
-      ? `Шанс ${g.chance}`
-      : "Без списания ★";
+    const sub = isFree ? "Соло и с друзьями" : g.serverBet ? `Шанс ${g.chance}` : "Без списания ★";
 
     return `
       <button class="game-tile" data-slug="${g.slug}" type="button">
@@ -530,7 +520,6 @@ tg?.BackButton?.onClick(() => {
 });
 
 function wireAllButtons() {
-  // Переключение вкладок Игры / Дуэли / Кошелёк
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("selection");
@@ -538,13 +527,12 @@ function wireAllButtons() {
     });
   });
 
-  // Кнопка «Профиль» возле аватарки
   document.getElementById("btn-profile")?.addEventListener("click", async () => {
     haptic("light");
     const tgId = session?.telegramId || tg?.initDataUnsafe?.user?.id || "Демо-режим";
     const winRate = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
 
-    const action = await openSheet({
+    const action = await showModal({
       title: `Профиль · ${profile?.nickname || "Игрок"}`,
       bodyHtml: `
         <div class="profile-sheet-grid">
@@ -569,7 +557,7 @@ function wireAllButtons() {
           Статус: ${guestMode ? "Локальный тест (Демо ★)" : "Подключён к серверу"}
         </p>`,
       actions: [
-        { label: "Открыть кошелёк ★", value: "wallet", primary: true },
+        { label: "Открыть кошелёк ★", value: "wallet" },
         { label: "Пригласить друга", value: "invite" },
         { label: "Закрыть", value: "" },
       ],
@@ -582,33 +570,27 @@ function wireAllButtons() {
     }
   });
 
-  // Переключатель валюты Stars ▾
   document.getElementById("currency-btn")?.addEventListener("click", () => {
     haptic("selection");
     currencyMode = currencyMode === "stars" ? "usdt" : "stars";
     const lbl = document.getElementById("currency-label");
     if (lbl) lbl.textContent = currencyMode === "stars" ? "Stars" : "USDT";
     setBalance(profile?.balance ?? 0);
-    showToast(
-      `Валюта: ${currencyMode === "stars" ? "Telegram Stars ★" : "USDT"}`,
-      "info"
-    );
+    showToast(`Валюта: ${currencyMode === "stars" ? "Telegram Stars ★" : "USDT"}`, "info");
   });
 
-  // Кошелёк: Пополнить ★
   document.getElementById("btn-deposit")?.addEventListener("click", async () => {
     haptic("light");
-    const pack = await openSheet({
+    const pack = await showModal({
       title: "Пополнение баланса",
       bodyHtml: `<p class="card__hint">Выберите сумму для зачисления тестовых ★, чтобы проверять платные игры и дуэли.</p>`,
       actions: [
-        { label: "+500 ★", value: "500", primary: true },
+        { label: "+500 ★", value: "500" },
         { label: "+2 500 ★", value: "2500" },
         { label: "+10 000 ★", value: "10000" },
         { label: "Отмена", value: "" },
       ],
     });
-
     const add = Number(pack);
     if (add > 0) {
       setBalance((profile?.balance ?? 0) + add);
@@ -618,7 +600,6 @@ function wireAllButtons() {
     }
   });
 
-  // Кошелёк: Вывести
   document.getElementById("btn-withdraw")?.addEventListener("click", async () => {
     haptic("light");
     const cur = Number(profile?.balance ?? 0);
@@ -626,11 +607,11 @@ function wireAllButtons() {
       showToast("Минимальная сумма вывода — 500 ★", "warning");
       return;
     }
-    const ok = await openSheet({
+    const ok = await showModal({
       title: "Вывод средств",
       bodyHtml: `<p class="card__hint">Доступно к выводу: <strong>${fmt(cur)} ★</strong>.</p>`,
       actions: [
-        { label: `Вывести ${fmt(cur)} ★`, value: "yes", primary: true },
+        { label: `Вывести ${fmt(cur)} ★`, value: "yes" },
         { label: "Отмена", value: "" },
       ],
     });
@@ -642,20 +623,18 @@ function wireAllButtons() {
     }
   });
 
-  // Дуэли: + Создать
   document.getElementById("btn-create-duel")?.addEventListener("click", async () => {
     haptic("light");
-    const mode = await openSheet({
+    const mode = await showModal({
       title: "Новая дуэль с другом",
       bodyHtml: `<p class="card__hint">Выберите формат дуэли:</p>`,
       actions: [
-        { label: "Бесплатная дуэль · Пригласить", value: "free", primary: true },
+        { label: "Бесплатная дуэль · Пригласить", value: "free" },
         { label: "Дуэль на 250 ★ · Пригласить", value: "bet250" },
         { label: "Отмена", value: "" },
       ],
     });
     if (!mode) return;
-
     if (mode === "bet250") {
       if ((profile?.balance ?? 0) < 250) {
         showToast("Недостаточно ★ для ставки 250 ★", "warning");
@@ -664,7 +643,6 @@ function wireAllButtons() {
       setBalance(profile.balance - 250);
       prependTx("Создание дуэли", -250);
     }
-
     shareWithFriend(
       mode === "bet250"
         ? "Вызываю тебя на дуэль в Mini Games на 250 ★! 🎲🔥"
@@ -672,7 +650,6 @@ function wireAllButtons() {
     );
   });
 
-  // Дуэли: Принять
   document.getElementById("duel-list")?.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-accept-duel]");
     if (!btn) return;
@@ -723,7 +700,6 @@ function shareWithFriend(text) {
 
 async function boot() {
   initTheme();
-  initTabs();
   wireAllButtons();
 
   tg?.ready();
