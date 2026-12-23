@@ -1,5 +1,7 @@
 ﻿// Роутинг: авторизация (этап 2) → меню игр → соло-игра. Баланс — общий для всех экранов.
-import "./styles.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/components.css";
 import { createApi } from "./api.js";
 import { fmt } from "./games/solo/shared.js";
 import * as dice from "./games/solo/dice.js";
