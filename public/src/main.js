@@ -1,5 +1,4 @@
-﻿// Роутинг: авторизация → лобби/игры → соло-игра. Полная интеграция с новым UI.
-import "./styles/tokens.css";
+﻿import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 
@@ -18,27 +17,49 @@ import * as dice from "./games/solo/dice.js";
 import * as coin from "./games/solo/coin.js";
 import * as mines from "./games/solo/mines.js";
 import * as guess from "./games/solo/guess.js";
+import * as arcade from "./games/solo/arcade.js";
 
 const tg = window.Telegram?.WebApp;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const LS_KEY = "game_profile";
 const NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
-const MODULES = { dice, coin, mines, guess };
 
-const GAME_META = {
-  dice: { title: "Кости", odds: "1,98×", chance: "49 %" },
-  coin: { title: "Монетка", odds: "1,95×", chance: "50 %" },
-  mines: { title: "Мины", odds: "1,92×", chance: "50 %" },
-  guess: { title: "Угадай", odds: "2,10×", chance: "46 %" },
+const MODULES = {
+  dice,
+  coin,
+  mines,
+  guess,
+  crash: arcade,
+  wheel: arcade,
+  plinko: arcade,
+  hilo: arcade,
+  roulette: arcade,
+  safe: arcade,
 };
 
-const card = document.querySelector(".card") || document.getElementById("app-card");
+const ALL_GAMES = [
+  { slug: "dice", title: "Кости", icon: "🎲", odds: "1,90×", chance: "50 %", serverBet: true },
+  { slug: "coin", title: "Монетка", icon: "🪙", odds: "1,90×", chance: "50 %", serverBet: true },
+  { slug: "mines", title: "Мины 5×5", icon: "💣", odds: "до 24×", chance: "88 %", serverBet: true },
+  { slug: "guess", title: "Угадай 1–100", icon: "🎯", odds: "95,0×", chance: "1 %", serverBet: true },
+  { slug: "crash", title: "Crash Ракета", icon: "🚀", odds: "до 10×", chance: "Динамика", serverBet: false },
+  { slug: "wheel", title: "Колесо", icon: "🎡", odds: "до 5,0×", chance: "50 %", serverBet: false },
+  { slug: "plinko", title: "Plinko", icon: "⚪", odds: "до 5,0×", chance: "Каскад", serverBet: false },
+  { slug: "hilo", title: "Больше/Меньше", icon: "🃏", odds: "1,90×", chance: "50 %", serverBet: false },
+  { slug: "roulette", title: "Рулетка", icon: "🎰", odds: "1,90×", chance: "50 %", serverBet: false },
+  { slug: "safe", title: "Взлом сейфа", icon: "🔐", odds: "3,80×", chance: "25 %", serverBet: false },
+];
+
+const card = document.getElementById("app-card") || document.querySelector(".card");
 
 let session = null;
 let profile = null;
 let currentGame = null;
 let lastShownBalance = 0;
+let lobbyMode = "bets";
+let serverGamesMap = {};
+let guestMode = false;
 
 const api = createApi({
   url: SUPABASE_URL,
@@ -47,26 +68,20 @@ const api = createApi({
   reauth: authenticate,
 });
 
-/* ---------- Тема Telegram (не перебивает наши токены, только добавляет --tg-*) ---------- */
 function applyTelegramTheme() {
   for (const [key, value] of Object.entries(tg?.themeParams ?? {})) {
     if (value) {
-      document.documentElement.style.setProperty(
-        `--tg-theme-${key.replace(/_/g, "-")}`,
-        value
-      );
+      document.documentElement.style.setProperty(`--tg-theme-${key.replace(/_/g, "-")}`, value);
     }
   }
 }
 
-/* ---------- Единый формат баланса: "12 400 ★" ---------- */
 function formatStars(v) {
   return `${fmt(v)} ★`;
 }
 
-/* ---------- Плавное обновление баланса на всех экранах ---------- */
 function setBalance(v) {
-  const next = Number(v);
+  const next = Number(v) || 0;
   const prev = lastShownBalance;
   if (profile) profile.balance = next;
   lastShownBalance = next;
@@ -81,17 +96,14 @@ function setBalance(v) {
   });
 }
 
-/* ---------- Авторизация и профиль ---------- */
 async function authenticate() {
-  if (!tg?.initData) throw new Error("Откройте Mini App внутри Telegram.");
+  if (!tg?.initData) throw new Error("NO_TG_INIT_DATA");
   const res = await fetch(`${SUPABASE_URL}/functions/v1/auth`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ initData: tg.initData }),
   });
-  if (res.status === 403) {
-    throw new Error("Сессия Telegram недействительна. Перезапустите Mini App.");
-  }
+  if (res.status === 403) throw new Error("Сессия Telegram недействительна. Перезапустите Mini App.");
   if (!res.ok) throw new Error(`Ошибка аутентификации (${res.status}).`);
   const { user, token } = await res.json();
   session = { token, telegramId: user.id };
@@ -117,7 +129,8 @@ async function pgrest(query, init = {}, retried = false) {
 async function fetchProfile() {
   const res = await pgrest(`?telegram_id=eq.${session.telegramId}&select=id,nickname,balance`);
   if (!res.ok) throw new Error(`Не удалось загрузить профиль (${res.status}).`);
-  return (await res.json())[0] ?? null;
+  const rows = await res.json();
+  return rows[0] ?? null;
 }
 
 async function createProfile(nickname) {
@@ -128,7 +141,8 @@ async function createProfile(nickname) {
   });
   if (res.status === 409) throw new Error("Этот ник уже занят.");
   if (!res.ok) throw new Error(`Не удалось создать профиль (${res.status}).`);
-  return (await res.json())[0];
+  const rows = await res.json();
+  return rows[0];
 }
 
 function saveCache(p) {
@@ -144,10 +158,9 @@ function loadCache() {
   }
 }
 
-/* ---------- Экраны внутри .card ---------- */
 function renderLoading() {
   card.innerHTML = `
-    <div class="card" style="align-items:center; justify-content:center; min-height:220px; text-align:center; gap:12px;">
+    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:220px; text-align:center; gap:12px;">
       <div class="spinner"></div>
       <h1 class="card__title">Загрузка…</h1>
       <p class="card__hint">Проверяем сессию Telegram</p>
@@ -156,7 +169,7 @@ function renderLoading() {
 
 function renderError(message) {
   card.innerHTML = `
-    <div class="card">
+    <div style="display:flex; flex-direction:column; gap:12px;">
       <h1 class="card__title">Не получилось</h1>
       <p class="card__hint" id="error-text"></p>
       <button class="btn" id="retry-btn" type="button">Повторить</button>
@@ -166,13 +179,11 @@ function renderError(message) {
     haptic("light");
     boot();
   });
-  showToast(message, "error");
-  haptic("error");
 }
 
 function renderNickname() {
   card.innerHTML = `
-    <div class="card">
+    <div style="display:flex; flex-direction:column; gap:12px;">
       <h1 class="card__title">Придумайте ник</h1>
       <p class="card__hint">3–16 символов: латиница, цифры, подчёркивание</p>
       <input id="nickname-input" class="field" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="например, player_one">
@@ -215,65 +226,96 @@ function renderNickname() {
   input.focus();
 }
 
-/* ---------- Лобби / выбор игры ---------- */
 async function showMenu() {
   currentGame?.destroy?.();
   currentGame = null;
   tg?.BackButton?.hide();
-
   window.__setTabSilent?.("games");
 
-  let games = [];
-  try {
-    games = (await api.fetchGames()).filter((g) => MODULES[g.slug]);
-  } catch (e) {
-    renderError(e instanceof Error ? e.message : "Не удалось загрузить игры.");
-    return;
+  if (!guestMode && !Object.keys(serverGamesMap).length) {
+    try {
+      const list = await api.fetchGames();
+      list.forEach((g) => {
+        serverGamesMap[g.slug] = g;
+      });
+    } catch {}
   }
 
-  const tilesHtml = games
-    .map((g) => {
-      const meta = GAME_META[g.slug] || {};
-      return `
-        <button class="game-tile" data-slug="${g.slug}" type="button">
-          <div class="game-tile__top">
-            <span class="game-tile__name">${meta.title || g.title || g.slug}</span>
-            <span class="game-tile__odds">${meta.odds || "1,95×"}</span>
-          </div>
-          <span class="game-tile__chance">${meta.chance || "50 %"}</span>
-        </button>`;
-    })
-    .join("");
+  const isFree = lobbyMode === "free" || guestMode;
+
+  const tilesHtml = ALL_GAMES.map((g) => {
+    const badge = isFree ? "Free" : g.serverBet ? g.odds : "Free · Демо";
+    const sub = isFree
+      ? "Соло и с друзьями"
+      : g.serverBet
+      ? `Шанс ${g.chance}`
+      : "Без списания ★";
+
+    return `
+      <button class="game-tile" data-slug="${g.slug}" type="button">
+        <div class="game-tile__top">
+          <span class="game-tile__name">${g.icon} ${g.title}</span>
+          <span class="game-tile__odds">${badge}</span>
+        </div>
+        <span class="game-tile__chance">${sub}</span>
+      </button>`;
+  }).join("");
 
   card.innerHTML = `
-    <div class="card">
+    <div style="display:flex; flex-direction:column; gap:14px;">
       <div>
         <h1 class="card__title" id="greeting">Привет!</h1>
-        <p class="card__hint" style="margin-top:4px;">Выберите игру и сделайте ставку</p>
+        <p class="card__hint" style="margin-top:4px;">
+          ${isFree ? "10 игр на интерес и с друзьями без ставок" : "10 мини-игр · выберите игру"}
+        </p>
       </div>
+
+      <div class="mode-switch">
+        <button class="mode-switch__btn ${!isFree ? "is-active" : ""}" data-mode="bets" type="button">★ На ставки</button>
+        <button class="mode-switch__btn ${isFree ? "is-active" : ""}" data-mode="free" type="button">🎮 Без ставок</button>
+      </div>
+
       <div class="games-grid">
-        ${tilesHtml || '<p class="card__hint">Игры временно недоступны</p>'}
+        ${tilesHtml}
       </div>
     </div>`;
 
   document.getElementById("greeting").textContent = `Привет, ${profile.nickname}`;
-
-  // Плавно показываем актуальный баланс в шапке
   lastShownBalance = 0;
   setBalance(profile.balance);
+
+  card.querySelectorAll(".mode-switch__btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (guestMode && btn.dataset.mode === "bets") {
+        showToast("Откройте бота в Telegram для игры на ставки", "warning");
+        return;
+      }
+      if (lobbyMode === btn.dataset.mode) return;
+      haptic("selection");
+      lobbyMode = btn.dataset.mode;
+      showMenu();
+    });
+  });
 
   card.querySelectorAll(".game-tile").forEach((tile) => {
     tile.addEventListener("click", () => {
       haptic("light");
-      tile.classList.add("game-tile--selected");
-      const game = games.find((g) => g.slug === tile.dataset.slug);
-      if (game) openGame(game);
+      const meta = ALL_GAMES.find((x) => x.slug === tile.dataset.slug);
+      if (!meta) return;
+
+      const srv = serverGamesMap[meta.slug] || {
+        slug: meta.slug,
+        title: meta.title,
+        config: {},
+      };
+      const gameObj = { ...srv, title: meta.title };
+      const runFree = isFree || !meta.serverBet;
+      openGame(gameObj, runFree);
     });
   });
 }
 
-/* ---------- Запуск соло-игры ---------- */
-async function openGame(game) {
+async function openGame(game, freePlay = false) {
   currentGame?.destroy?.();
   renderLoading();
   try {
@@ -284,6 +326,7 @@ async function openGame(game) {
       balance: profile.balance,
       api,
       setBalance,
+      freePlay,
       onBack: () => showMenu().catch((e) => renderError(e.message)),
     });
     haptic("medium");
@@ -296,55 +339,44 @@ tg?.BackButton?.onClick(() => {
   if (currentGame) showMenu().catch((e) => renderError(e.message));
 });
 
-/* ---------- Действия на других вкладках ---------- */
 function wireStaticActions() {
-  // Кнопка Пополнить
   document.getElementById("btn-deposit")?.addEventListener("click", async () => {
     haptic("light");
     const picked = await openSheet({
       title: "Пополнение баланса",
-      bodyHtml: `<p class="card__hint">Выберите способ пополнения. В следующем этапе подключим Telegram Stars и TON Connect.</p>`,
+      bodyHtml: `<p class="card__hint">Выберите способ пополнения. Telegram Stars и TON Connect подключаются через payments.js.</p>`,
       actions: [
-        { label: "Telegram Stars (скоро)", value: "stars" },
-        { label: "USDT / TON (скоро)", value: "ton" },
+        { label: "Telegram Stars", value: "stars" },
+        { label: "USDT / TON", value: "ton" },
       ],
     });
-    if (picked) {
-      showToast("Платёжный шлюз подключим на этапе 6", "warning");
-    }
+    if (picked) showToast("Выберите пакет пополнения", "info");
   });
 
-  // Принятие дуэли
   document.querySelectorAll("[data-accept-duel]").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("medium");
-      showToast("Дуэли подключатся на этапе 5 (Realtime)", "warning");
+      showToast("Перейдите во вкладку «Без ставок» для быстрой игры с другом", "info");
     });
   });
 
-  // Переключатель валюты (визуальный отклик)
   document.getElementById("currency-btn")?.addEventListener("click", () => {
     haptic("selection");
     showToast("Баланс отображается в Stars ★", "info");
   });
 }
 
-/* ---------- Загрузка приложения ---------- */
 async function boot() {
   initTheme();
-
   initTabs((targetTab) => {
-    // Если профиль ещё не создан/не загружен — не пускаем в Дуэли/Кошелёк
     if (!profile && targetTab !== "games") {
       showToast("Сначала войдите в профиль", "warning");
       return false;
     }
-    // Если идёт соло-игра и переключаемся на другую вкладку — аккуратно закрываем игру
     if (currentGame && targetTab !== "games") {
       currentGame.destroy?.();
       currentGame = null;
       tg?.BackButton?.hide();
-      // при возврате на Игры покажем меню
       card.dataset.needMenu = "1";
     }
     if (targetTab === "games" && card.dataset.needMenu === "1" && profile) {
@@ -355,26 +387,17 @@ async function boot() {
   });
 
   wireStaticActions();
-
   tg?.ready();
   tg?.expand?.();
   if (tg) tg.onEvent("themeChanged", applyTelegramTheme);
   applyTelegramTheme();
 
-  if (!SUPABASE_URL || !ANON_KEY) {
-    renderError("Не заданы VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.");
-    return;
-  }
-
   const cached = loadCache();
-  if (cached) {
-    profile = cached;
-    renderLoading();
-  } else {
-    renderLoading();
-  }
+  if (cached) profile = cached;
+  renderLoading();
 
   try {
+    if (!SUPABASE_URL || !ANON_KEY) throw new Error("NO_TG_INIT_DATA");
     await authenticate();
     const fresh = await fetchProfile();
     if (fresh) {
@@ -388,6 +411,17 @@ async function boot() {
       renderNickname();
     }
   } catch (e) {
+    if (e?.message === "NO_TG_INIT_DATA") {
+      guestMode = true;
+      lobbyMode = "free";
+      profile = {
+        id: "guest",
+        nickname: tg?.initDataUnsafe?.user?.first_name || "Игрок",
+        balance: 0,
+      };
+      await showMenu();
+      return;
+    }
     renderError(e instanceof Error ? e.message : "Неизвестная ошибка.");
   }
 }
