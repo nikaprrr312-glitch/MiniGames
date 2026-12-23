@@ -1,61 +1,80 @@
 /* ============================================================
-   ДИЗАЙН-ТОКЕНЫ
-   База — системные цвета Telegram WebApp + собственные акценты
+   ДИЗАЙН-ТОКЕНЫ: Dark (по умолчанию) + Light
    ============================================================ */
 
-:root {
-  /* ---------- Цвета Telegram (фолбэк, если WebApp не подставил) ---------- */
-  --tg-theme-bg-color: #ffffff;
-  --tg-theme-text-color: #000000;
-  --tg-theme-button-color: #2481cc;
-  --tg-theme-secondary-bg-color: #f5f5f5;
-  --tg-theme-hint-color: #999999;
+:root,
+[data-theme="dark"] {
+  --bg-app: #0D0E12;
+  --bg-card: #16181F;
+  --bg-elevated: #1E212B;
+  --bg-input: #101218;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  /* ---------- Акцентные цвета ---------- */
-  --accent-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --accent-primary-solid: #667eea; /* для color:, где градиент не работает */
-  --accent-success: #00c851;
-  --accent-danger: #ff4444;
-  --accent-warning: #ffbb33;
+  --text-primary: #FFFFFF;
+  --text-secondary: #8A8F9E;
+  --text-muted: #5A5F6E;
 
-  /* ---------- Типографика ---------- */
-  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --accent-green: #00E676;
+  --accent-green-hover: #00C853;
+  --accent-green-soft: rgba(0, 230, 118, 0.12);
+  --accent-blue: #2AABEE;
+  --accent-blue-soft: rgba(42, 171, 238, 0.16);
+  --accent-red: #FF4D4D;
+  --accent-red-soft: rgba(255, 77, 77, 0.14);
 
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-md: 16px;
-  --text-lg: 20px;
-  --text-xl: 28px;
-  --text-2xl: 36px;
+  --tab-bar-bg: #1C1F28;
+  --tab-active-bg: #9CC7FF;
+  --tab-active-text: #0A0C10;
 
-  --line-height-tight: 1.2;
-  --line-height-normal: 1.5;
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --glow-green: 0 0 24px rgba(0, 230, 118, 0.25);
 
-  /* ---------- Отступы ---------- */
+  --font-main: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --space-7: 28px;
-  --space-8: 32px;
 
-  /* ---------- Радиусы ---------- */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-
-  /* ---------- Тени ---------- */
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
-  --shadow-glow: 0 0 20px rgba(102, 126, 234, 0.4);
-
-  /* ---------- Тайминги анимаций ---------- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 150ms;
   --duration-normal: 250ms;
-  --duration-slow: 400ms;
+}
+
+[data-theme="light"] {
+  --bg-app: #F3F5F9;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #EEF1F6;
+  --bg-input: #E8ECF3;
+  --border-color: rgba(13, 14, 18, 0.08);
+  --border-strong: rgba(13, 14, 18, 0.16);
+
+  --text-primary: #0D0E12;
+  --text-secondary: #5F6576;
+  --text-muted: #8E95A5;
+
+  --accent-green: #00C853;
+  --accent-green-hover: #00A844;
+  --accent-green-soft: rgba(0, 200, 83, 0.12);
+  --accent-blue: #1E88E5;
+  --accent-blue-soft: rgba(30, 136, 229, 0.14);
+  --accent-red: #E53935;
+  --accent-red-soft: rgba(229, 57, 53, 0.12);
+
+  --tab-bar-bg: #E4E8F0;
+  --tab-active-bg: #2AABEE;
+  --tab-active-text: #FFFFFF;
+
+  --shadow-card: 0 4px 16px rgba(13, 14, 18, 0.06);
+  --glow-green: 0 0 18px rgba(0, 200, 83, 0.2);
 }

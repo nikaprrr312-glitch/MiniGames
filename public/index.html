@@ -1,28 +1,120 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mini Games</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/src/styles/tokens.css" />
-  <link rel="stylesheet" href="/src/styles/base.css" />
-  <link rel="stylesheet" href="/src/styles/components.css" />
-  <link rel="stylesheet" href="/src/styles/transitions.css" />
-</head>
-<body>
-  <div class="app-container">
-    <!-- Пример экранов -->
-    <div id="screen-menu" class="screen screen-active">
-      <div class="card" style="margin: 16px;">
-        <h1 style="font-size: var(--text-xl); margin-bottom: 8px;">Mini Games</h1>
-        <p style="color: var(--tg-theme-hint-color);">Выберите игру</p>
+<div class="app-container">
+  <div class="wallet-app">
+
+    <!-- Шапка -->
+    <div class="header-balance">
+      <div>
+        <div class="header-balance__label">Баланс кошелька</div>
+        <div class="header-balance__value" data-balance>12 400 ★</div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-toggle" id="theme-toggle">🌙</button>
+        <button class="currency-select">Stars</button>
       </div>
     </div>
-    <div id="screen-game" class="screen hidden">
-      <!-- Сюда будут монтироваться игры -->
+
+    <!-- Табы -->
+    <div class="tabs">
+      <button class="tab" data-tab="games">Игры</button>
+      <button class="tab" data-tab="duels">Дуэли</button>
+      <button class="tab tab--active" data-tab="wallet">Кошелёк</button>
     </div>
+
+    <!-- Кошелёк -->
+    <div data-screen="wallet" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="wallet-cards">
+        <div class="wallet-card">
+          <div class="wallet-card__label">USDT</div>
+          <div class="wallet-card__value">245,50 USDT</div>
+        </div>
+        <div class="wallet-card">
+          <div class="wallet-card__label">Stars</div>
+          <div class="wallet-card__value">12 400 ★</div>
+        </div>
+      </div>
+
+      <button class="btn-deposit">Пополнить · 2 500 ★</button>
+
+      <div class="tx-list">
+        <div class="tx-row">
+          <span class="tx-row__title">Победа · Краш</span>
+          <span class="tx-row__amount tx-row__amount--plus">+1 075 ★</span>
+        </div>
+        <div class="tx-row">
+          <span class="tx-row__title">Дуэль · @dmitry_s</span>
+          <span class="tx-row__amount tx-row__amount--minus">-500 ★</span>
+        </div>
+        <div class="tx-row">
+          <span class="tx-row__title">Пополнение</span>
+          <span class="tx-row__amount tx-row__amount--plus">+5 000 ★</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Дуэли -->
+    <div data-screen="duels" style="display:none; flex-direction:column; gap:12px;">
+      <div class="duel-list">
+        <div class="duel-row">
+          <div>
+            <div class="duel-row__user">@aleksey_k · <span class="duel-row__game">Кости</span></div>
+            <div class="duel-row__meta">Ставка: 750 ★</div>
+          </div>
+          <button class="btn-accept">Принять</button>
+        </div>
+        <div class="duel-row">
+          <div>
+            <div class="duel-row__user">@marina_v · <span class="duel-row__game">Краш</span></div>
+            <div class="duel-row__meta">Ставка: 1 250 ★</div>
+          </div>
+          <button class="btn-accept">Принять</button>
+        </div>
+        <div class="duel-row">
+          <div>
+            <div class="duel-row__user">@timur_pro · <span class="duel-row__game">Мины</span></div>
+            <div class="duel-row__meta">Ставка: 2 500 ★</div>
+          </div>
+          <button class="btn-accept">Принять</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Игры -->
+    <div data-screen="games" style="display:none; flex-direction:column; gap:14px;">
+      <div class="games-grid">
+        <div class="game-tile">
+          <div class="game-tile__top"><span class="game-tile__name">Краш</span><span class="game-tile__odds">2,15×</span></div>
+          <div class="game-tile__chance">46 %</div>
+        </div>
+        <div class="game-tile game-tile--selected">
+          <div class="game-tile__top"><span class="game-tile__name">Мины</span><span class="game-tile__odds">1,92×</span></div>
+          <div class="game-tile__chance">50 %</div>
+        </div>
+        <div class="game-tile">
+          <div class="game-tile__top"><span class="game-tile__name">Кости</span><span class="game-tile__odds">1,98×</span></div>
+          <div class="game-tile__chance">49 %</div>
+        </div>
+      </div>
+
+      <div class="bet-panel">
+        <div class="bet-panel__header">
+          <span>Сумма ставки</span>
+          <span>Выигрыш: 960 ★</span>
+        </div>
+        <div class="bet-input-wrap">
+          <input class="bet-input" type="text" value="500 ★" />
+          <button class="bet-btn">−</button>
+          <button class="bet-btn">+</button>
+        </div>
+        <div class="quick-bets">
+          <button class="quick-bet">Мин</button>
+          <button class="quick-bet">1/2</button>
+          <button class="quick-bet">2×</button>
+          <button class="quick-bet">Макс</button>
+        </div>
+      </div>
+
+      <button class="btn-deposit">Играть · 500 ★</button>
+    </div>
+
   </div>
-  <script type="module" src="/src/main.js"></script>
-</body>
-</html>
+</div>

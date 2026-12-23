@@ -1,46 +1,33 @@
-/* ============================================================
-   БАЗОВЫЕ СТИЛИ / СБРОС
-   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-/* html и body — фиксируем высоту, отключаем скролл всего приложения */
-html,
-body {
+html, body {
   height: 100%;
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
-  font-family: var(--font-family);
-  background: var(--tg-theme-bg-color);
-  color: var(--tg-theme-text-color);
+  font-family: var(--font-main);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  transition: background var(--duration-normal) var(--ease-out),
+              color var(--duration-normal) var(--ease-out);
 }
 
-/* Контейнер приложения с безопасными отступами под вырезы экрана */
 .app-container {
-  min-height: 100%;
+  height: 100%;
   width: 100%;
-  padding: env(safe-area-inset-top)
-    env(safe-area-inset-right)
-    env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
-  overflow: hidden;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
   display: flex;
   flex-direction: column;
-  position: relative;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg-app);
 }
 
-/* Контейнеры с внутренним скроллом */
-.scroll-container {
-  -webkit-overflow-scrolling: touch;
-  overflow-y: auto;
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
