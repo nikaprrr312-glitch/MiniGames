@@ -38,16 +38,16 @@ const MODULES = {
 };
 
 const ALL_GAMES = [
-  { slug: "dice", title: "Кости", icon: "🎲", odds: "1,90×", chance: "50 %", serverBet: true },
-  { slug: "coin", title: "Монетка", icon: "🪙", odds: "1,90×", chance: "50 %", serverBet: true },
-  { slug: "mines", title: "Мины 5×5", icon: "💣", odds: "до 24×", chance: "88 %", serverBet: true },
-  { slug: "guess", title: "Угадай 1–100", icon: "🎯", odds: "95,0×", chance: "1 %", serverBet: true },
-  { slug: "crash", title: "Crash Ракета", icon: "🚀", odds: "до 10×", chance: "Динамика", serverBet: false },
-  { slug: "wheel", title: "Колесо", icon: "🎡", odds: "до 5,0×", chance: "50 %", serverBet: false },
-  { slug: "plinko", title: "Plinko", icon: "⚪", odds: "до 5,0×", chance: "Каскад", serverBet: false },
-  { slug: "hilo", title: "Больше/Меньше", icon: "🃏", odds: "1,90×", chance: "50 %", serverBet: false },
-  { slug: "roulette", title: "Рулетка", icon: "🎰", odds: "1,90×", chance: "50 %", serverBet: false },
-  { slug: "safe", title: "Взлом сейфа", icon: "🔐", odds: "3,80×", chance: "25 %", serverBet: false },
+  { slug: "dice", title: "Кости", icon: "🎲", odds: "1,90×", genre: "Классика · 1–6", modes: ["solo", "duo", "multi"] },
+  { slug: "coin", title: "Монетка", icon: "🪙", odds: "1,90×", genre: "50 / 50", modes: ["solo", "duo"] },
+  { slug: "mines", title: "Мины 5×5", icon: "💣", odds: "до 24×", genre: "Сапёр · Поле", modes: ["solo", "duo", "multi"] },
+  { slug: "guess", title: "Угадай 1–100", icon: "🎯", odds: "95,0×", genre: "Точный выбор", modes: ["solo", "multi"] },
+  { slug: "crash", title: "Crash Ракета", icon: "🚀", odds: "до 10×", genre: "Множитель", modes: ["solo", "duo", "multi"] },
+  { slug: "wheel", title: "Колесо", icon: "🎡", odds: "до 5,0×", genre: "Сектора удачи", modes: ["solo", "multi"] },
+  { slug: "plinko", title: "Plinko", icon: "⚪", odds: "до 5,0×", genre: "Пирамида", modes: ["solo", "duo"] },
+  { slug: "hilo", title: "Больше/Меньше", icon: "🃏", odds: "1,90×", genre: "Карты", modes: ["solo", "duo"] },
+  { slug: "roulette", title: "Рулетка", icon: "🎰", odds: "1,90×", genre: "Красное / Чёрное", modes: ["solo", "duo", "multi"] },
+  { slug: "safe", title: "Взлом сейфа", icon: "🔐", odds: "3,80×", genre: "1 из 4 ячеек", modes: ["solo", "duo", "multi"] },
 ];
 
 const card = document.getElementById("app-card") || document.querySelector(".card");
@@ -57,6 +57,7 @@ let profile = { id: "guest", nickname: "Игрок", balance: 1000 };
 let currentGame = null;
 let lastShownBalance = 0;
 let lobbyMode = "bets";
+let playerFilter = "solo";
 let serverGamesMap = {};
 let guestMode = true;
 let currencyMode = "stars";
@@ -72,26 +73,40 @@ const rawApi = createApi({
 const localBetSessions = new Map();
 const api = {
   fetchGames: () => rawApi.fetchGames(),
+  getBalance: () => Number(profile?.balance ?? 0),
+
+  async recordArcade({ title, payout, win }) {
+    recordRound(win, payout, title);
+    if (payout > 0) setBalance(Number(profile?.balance ?? 0) + payout);
+  },
+
   async placeBet(slug, amount, payload) {
     if (!guestMode && session?.token) return rawApi.placeBet(slug, amount, payload);
+
     const bet = Number(amount);
     const cur = Number(profile?.balance ?? 0);
     if (bet > cur) throw new Error("Недостаточно ★ на балансе. Пополните в Кошельке.");
+
     const nextBal = cur - bet;
     setBalance(nextBal);
+
     const sid = "demo_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
     localBetSessions.set(sid, { slug, amount: bet, payload, opened: [], mines: [] });
+
     if (slug === "mines") {
       const m = new Set();
       while (m.size < 3) m.add(Math.floor(Math.random() * 25));
       localBetSessions.get(sid).mines = [...m];
     }
+
     return { session_id: sid, balance: nextBal };
   },
+
   async finishBet(sid, action, extra = {}) {
     if (!guestMode && session?.token && !String(sid).startsWith("demo_")) {
       return rawApi.finishBet(sid, action, extra);
     }
+
     const s = localBetSessions.get(sid);
     if (!s) throw new Error("Сессия игры завершена");
     const cur = Number(profile?.balance ?? 0);
@@ -99,7 +114,9 @@ const api = {
     if (s.slug === "dice") {
       localBetSessions.delete(sid);
       const roll = 1 + Math.floor(Math.random() * 6);
-      const win = s.payload?.type === "exact" ? roll === s.payload.value : roll >= s.payload.from && roll <= s.payload.to;
+      const win = s.payload?.type === "exact"
+        ? roll === s.payload.value
+        : roll >= s.payload.from && roll <= s.payload.to;
       const mult = s.payload?.type === "exact" ? 5.7 : 1.9;
       const payout = win ? Math.round(s.amount * mult) : 0;
       recordRound(win, payout, "Кости");
@@ -118,7 +135,10 @@ const api = {
     if (s.slug === "guess") {
       localBetSessions.delete(sid);
       const number = 1 + Math.floor(Math.random() * 100);
-      const win = number === s.payload;
+      const target = typeof s.payload === "object" && s.payload !== null
+        ? s.payload.value ?? s.payload.number
+        : s.payload;
+      const win = number === Number(target);
       const payout = win ? Math.round(s.amount * 95) : 0;
       recordRound(win, payout, "Угадай число");
       return { balance: cur + payout, win, payout, result: { number } };
@@ -129,6 +149,7 @@ const api = {
         localBetSessions.delete(sid);
         return { balance: cur + s.amount, finished: true, win: false, payout: 0, result: { opened: s.opened, mines: s.mines } };
       }
+
       if (action === "cashout") {
         localBetSessions.delete(sid);
         const mult = calcMinesMult(s.opened.length);
@@ -136,6 +157,7 @@ const api = {
         recordRound(true, payout, "Мины 5×5");
         return { balance: cur + payout, finished: true, win: true, multiplier: mult, payout, result: { opened: s.opened, mines: s.mines } };
       }
+
       if (action === "open") {
         const cell = extra.cell;
         if (s.mines.includes(cell)) {
@@ -147,6 +169,7 @@ const api = {
         return { balance: cur, finished: false, opened: s.opened, multiplier: calcMinesMult(s.opened.length) };
       }
     }
+
     throw new Error("Неизвестная игра");
   },
 };
@@ -171,22 +194,16 @@ function prependTx(label, delta) {
   const isPos = delta >= 0;
   const el = document.createElement("div");
   el.className = "tx-item";
-  el.innerHTML = `
-    <span>${label}</span>
-    <span class="${isPos ? "tx-item__pos" : "tx-item__neg"}">${isPos ? "+" : "−"}${fmt(Math.abs(delta))} ★</span>`;
+  el.innerHTML = `<span>${label}</span><span class="${isPos ? "tx-item__pos" : "tx-item__neg"}">${isPos ? "+" : "−"}${fmt(Math.abs(delta))} ★</span>`;
   list.prepend(el);
 }
 
-/* Автономная нижняя шторка */
 function showModal({ title, bodyHtml, actions }) {
   const root = document.getElementById("sheet-root");
   if (!root) return Promise.resolve("");
   return new Promise((resolve) => {
     const btnsHtml = actions
-      .map(
-        (a, i) =>
-          `<button class="btn ${i === actions.length - 1 && actions.length > 1 ? "btn--secondary" : ""}" data-val="${a.value}" type="button">${a.label}</button>`
-      )
+      .map((a, i) => `<button class="btn ${i === actions.length - 1 && actions.length > 1 ? "btn--secondary" : ""}" data-val="${a.value}" type="button">${a.label}</button>`)
       .join("");
 
     root.innerHTML = `
@@ -272,12 +289,15 @@ function switchTab(targetTab) {
     tg?.BackButton?.hide();
     card.dataset.needMenu = "1";
   }
+
   document.querySelectorAll(".tab").forEach((t) => {
     t.classList.toggle("is-active", t.dataset.tab === targetTab);
   });
+
   document.querySelectorAll(".panel").forEach((p) => {
     p.classList.toggle("is-active", p.dataset.panel === targetTab);
   });
+
   if (targetTab === "games" && card.dataset.needMenu === "1") {
     delete card.dataset.needMenu;
     showMenu().catch((e) => renderError(e.message));
@@ -392,6 +412,7 @@ function renderNickname() {
     }
     btn.disabled = input.disabled = true;
     err.textContent = "";
+
     try {
       profile = await createProfile(nickname);
       saveCache(profile);
@@ -431,33 +452,40 @@ async function showMenu() {
   }
 
   const isFree = lobbyMode === "free";
+  const filteredGames = ALL_GAMES.filter((g) => g.modes.includes(playerFilter));
 
-  const tilesHtml = ALL_GAMES.map((g) => {
-    const badge = isFree ? "Free" : g.serverBet ? g.odds : "Free · Демо";
-    const sub = isFree ? "Соло и с друзьями" : g.serverBet ? `Шанс ${g.chance}` : "Без списания ★";
-
-    return `
-      <button class="game-tile" data-slug="${g.slug}" type="button">
-        <div class="game-tile__top">
-          <span class="game-tile__name">${g.icon} ${g.title}</span>
-          <span class="game-tile__odds">${badge}</span>
-        </div>
-        <span class="game-tile__chance">${sub}</span>
-      </button>`;
-  }).join("");
+  const tilesHtml = filteredGames
+    .map((g) => {
+      const badge = isFree ? "Free" : g.odds;
+      return `
+        <button class="game-tile" data-slug="${g.slug}" type="button">
+          <div class="game-tile__top">
+            <span class="game-tile__name">${g.icon} ${g.title}</span>
+            <span class="game-tile__odds">${badge}</span>
+          </div>
+          <span class="game-tile__chance">${g.genre}</span>
+        </button>`;
+    })
+    .join("");
 
   card.innerHTML = `
     <div class="card">
       <div>
         <h1 class="card__title" id="greeting">Привет!</h1>
         <p class="card__hint" style="margin-top:4px;">
-          ${isFree ? "10 игр на интерес и с друзьями без ставок" : "10 мини-игр · выберите игру"}
+          ${isFree ? "Режим тренировки без списания ★" : "Все игры доступны на ставки ★"}
         </p>
       </div>
 
       <div class="mode-switch">
         <button class="mode-switch__btn ${!isFree ? "is-active" : ""}" data-mode="bets" type="button">★ На ставки</button>
         <button class="mode-switch__btn ${isFree ? "is-active" : ""}" data-mode="free" type="button">🎮 Без ставок</button>
+      </div>
+
+      <div class="filter-row">
+        <button class="filter-pill ${playerFilter === "solo" ? "is-active" : ""}" data-filter="solo" type="button">Соло</button>
+        <button class="filter-pill ${playerFilter === "duo" ? "is-active" : ""}" data-filter="duo" type="button">Дуо · 1×1</button>
+        <button class="filter-pill ${playerFilter === "multi" ? "is-active" : ""}" data-filter="multi" type="button">Мульти · 3–8</button>
       </div>
 
       <div class="games-grid">
@@ -477,6 +505,15 @@ async function showMenu() {
     });
   });
 
+  card.querySelectorAll(".filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (playerFilter === btn.dataset.filter) return;
+      haptic("selection");
+      playerFilter = btn.dataset.filter;
+      showMenu();
+    });
+  });
+
   card.querySelectorAll(".game-tile").forEach((tile) => {
     tile.addEventListener("click", () => {
       haptic("light");
@@ -488,9 +525,9 @@ async function showMenu() {
         title: meta.title,
         config: { min_bet: 10, max_bet: 5000, commission: 0.05 },
       };
+
       const gameObj = { ...srv, title: meta.title };
-      const runFree = isFree || !meta.serverBet;
-      openGame(gameObj, runFree);
+      openGame(gameObj, isFree);
     });
   });
 }
@@ -498,6 +535,7 @@ async function showMenu() {
 async function openGame(game, freePlay = false) {
   currentGame?.destroy?.();
   renderLoading();
+
   try {
     tg?.BackButton?.show();
     currentGame = MODULES[game.slug].mount({
@@ -538,24 +576,21 @@ function wireAllButtons() {
         <div class="profile-sheet-grid">
           <div class="wallet-card">
             <span class="wallet-card__label">Telegram ID</span>
-            <strong class="wallet-card__value">${tgId}</strong>
+            <span class="wallet-card__amount" style="font-size:14px;">${tgId}</span>
           </div>
           <div class="wallet-card">
             <span class="wallet-card__label">Баланс</span>
-            <strong class="wallet-card__value">${fmt(profile?.balance ?? 0)} ★</strong>
+            <span class="wallet-card__amount" style="font-size:14px;">${fmt(profile?.balance ?? 0)} ★</span>
           </div>
           <div class="wallet-card">
             <span class="wallet-card__label">Сыграно</span>
-            <strong class="wallet-card__value">${stats.played}</strong>
+            <span class="wallet-card__amount" style="font-size:14px;">${stats.played}</span>
           </div>
           <div class="wallet-card">
             <span class="wallet-card__label">Винрейт</span>
-            <strong class="wallet-card__value">${winRate}%</strong>
+            <span class="wallet-card__amount" style="font-size:14px;">${winRate}%</span>
           </div>
-        </div>
-        <p class="card__hint" style="margin-top:8px;">
-          Статус: ${guestMode ? "Локальный тест (Демо ★)" : "Подключён к серверу"}
-        </p>`,
+        </div>`,
       actions: [
         { label: "Открыть кошелёк ★", value: "wallet" },
         { label: "Пригласить друга", value: "invite" },
@@ -583,7 +618,7 @@ function wireAllButtons() {
     haptic("light");
     const pack = await showModal({
       title: "Пополнение баланса",
-      bodyHtml: `<p class="card__hint">Выберите сумму для зачисления тестовых ★, чтобы проверять платные игры и дуэли.</p>`,
+      bodyHtml: `<p class="card__hint">Выберите сумму для зачисления тестовых ★:</p>`,
       actions: [
         { label: "+500 ★", value: "500" },
         { label: "+2 500 ★", value: "2500" },
@@ -591,6 +626,7 @@ function wireAllButtons() {
         { label: "Отмена", value: "" },
       ],
     });
+
     const add = Number(pack);
     if (add > 0) {
       setBalance((profile?.balance ?? 0) + add);
@@ -607,6 +643,7 @@ function wireAllButtons() {
       showToast("Минимальная сумма вывода — 500 ★", "warning");
       return;
     }
+
     const ok = await showModal({
       title: "Вывод средств",
       bodyHtml: `<p class="card__hint">Доступно к выводу: <strong>${fmt(cur)} ★</strong>.</p>`,
@@ -615,6 +652,7 @@ function wireAllButtons() {
         { label: "Отмена", value: "" },
       ],
     });
+
     if (ok === "yes") {
       setBalance(0);
       prependTx("Заявка на вывод", -cur);
@@ -634,7 +672,9 @@ function wireAllButtons() {
         { label: "Отмена", value: "" },
       ],
     });
+
     if (!mode) return;
+
     if (mode === "bet250") {
       if ((profile?.balance ?? 0) < 250) {
         showToast("Недостаточно ★ для ставки 250 ★", "warning");
@@ -643,6 +683,7 @@ function wireAllButtons() {
       setBalance(profile.balance - 250);
       prependTx("Создание дуэли", -250);
     }
+
     shareWithFriend(
       mode === "bet250"
         ? "Вызываю тебя на дуэль в Mini Games на 250 ★! 🎲🔥"
@@ -685,6 +726,7 @@ function wireAllButtons() {
       haptic("error");
       showToast(`${opponent} оказался удачливее (−${fmt(bet)} ★)`, "error");
     }
+
     item.remove();
   });
 }
@@ -715,6 +757,7 @@ async function boot() {
     if (!SUPABASE_URL || !ANON_KEY) throw new Error("NO_TG_INIT_DATA");
     await authenticate();
     const fresh = await fetchProfile();
+
     if (fresh) {
       guestMode = false;
       profile = fresh;
@@ -731,17 +774,21 @@ async function boot() {
     if (e?.message === "NO_TG_INIT_DATA") {
       guestMode = true;
       lobbyMode = "bets";
+
       const savedBal = localStorage.getItem(LS_DEMO_BAL);
       const startBal = savedBal !== null ? Number(savedBal) : 1000;
+
       profile = {
         id: "guest",
         nickname: tg?.initDataUnsafe?.user?.first_name || "Игрок",
         balance: startBal,
       };
+
       updateTopbarProfile();
       await showMenu();
       return;
     }
+
     renderError(e instanceof Error ? e.message : "Неизвестная ошибка.");
   }
 }
