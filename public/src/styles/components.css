@@ -1,8 +1,7 @@
 /* ============================================================
-   КОМПОНЕНТЫ ИНТЕРФЕЙСА «ЧИСТЫЙ АЗАРТ» (components.css)
+   КОМПОНЕНТЫ ИНТЕРФЕЙСА «ЧИСТЫЙ АЗАРТ»
    ============================================================ */
 
-/* ---------- ШАПКА (TOPBAR) ---------- */
 .topbar {
   display: flex;
   align-items: center;
@@ -82,7 +81,6 @@
   cursor: pointer;
 }
 
-/* ---------- НАВИГАЦИЯ ПО ВКЛАДКАМ (TABS) ---------- */
 .tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -117,7 +115,6 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-/* ---------- ПАНЕЛИ ВКЛАДОК И КАРТОЧКИ ---------- */
 .content {
   display: flex;
   flex-direction: column;
@@ -176,7 +173,6 @@
   line-height: 1.4;
 }
 
-/* ---------- ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМОВ: НА СТАВКИ / БЕЗ СТАВОК ---------- */
 .mode-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -210,7 +206,11 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-/* ---------- СЕТКА 10 ИГР В ЛОББИ ---------- */
+.mode-switch__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .games-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -218,6 +218,7 @@
 }
 
 .game-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -238,6 +239,34 @@
   border-color: var(--accent-green);
 }
 
+.game-tile__help {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+  z-index: 2;
+}
+
+.game-tile__help:hover,
+.game-tile__help:active {
+  background: var(--accent-green-soft);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
 .game-tile__top {
   display: flex;
   flex-direction: column;
@@ -250,6 +279,7 @@
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1.25;
+  padding-right: 22px;
 }
 
 .game-tile__odds {
@@ -269,7 +299,6 @@
   color: var(--text-secondary);
 }
 
-/* ---------- КНОПКИ И ПОЛЯ ВВОДА ---------- */
 .btn,
 .game__go,
 .game__retry {
@@ -399,7 +428,6 @@
   display: none;
 }
 
-/* ---------- ИГРОВОЕ ПОЛЕ (PLAYFIELD) И ОБОЛОЧКА ИГРЫ ---------- */
 .playfield {
   display: flex;
   align-items: center;
@@ -594,7 +622,6 @@
   color: var(--text-primary);
 }
 
-/* ---------- ВКЛАДКИ ДУЭЛИ И КОШЕЛЁК ---------- */
 .duel-list,
 .tx-list {
   display: flex;
@@ -679,7 +706,7 @@
   color: var(--accent-red);
 }
 
-/* ---------- TOAST И ШТОРКА (SHEET) ---------- */
+/* ---------- TOAST (со свайпом) ---------- */
 .toast-root {
   position: fixed;
   top: 14px;
@@ -704,6 +731,11 @@
   font-weight: 700;
   box-shadow: var(--shadow-card);
   text-align: center;
+  pointer-events: auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
 }
 
 .sheet-root:empty {
@@ -730,6 +762,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  max-height: 85vh;
+  overflow-y: auto;
 }
 
 .spinner {
@@ -752,18 +786,11 @@
 }
 
 @keyframes pulseScale {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
+  0% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
-/* ---------- КНОПКА ПРОФИЛЯ С АВАТАРКОЙ В ШАПКЕ ---------- */
 .topbar__left {
   display: flex;
   align-items: center;
@@ -837,7 +864,7 @@
 /* ---------- ФИЛЬТРЫ СОЛО / ДУО / МУЛЬТИ ---------- */
 .filter-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 
@@ -866,50 +893,74 @@
   border-color: var(--accent-green);
   color: var(--accent-green);
 }
-/* Кнопка «Правила» (?) в углу карточки игры */
-.game-tile {
-  position: relative;
-}
 
-.game-tile__help {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--bg-card);
-  border: 1px solid var(--border-strong);
+/* ---------- РАУНД-ИНДИКАТОР (полоска под шапкой) ---------- */
+.round-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+  font-weight: 700;
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
-  z-index: 2;
 }
 
-.game-tile__help:hover,
-.game-tile__help:active {
+.round-bar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.round-bar--betting .round-bar__dot {
+  background: var(--accent-green);
+  box-shadow: 0 0 8px var(--accent-green);
+}
+
+.round-bar--locking .round-bar__dot {
+  background: #F5B301;
+  box-shadow: 0 0 8px #F5B301;
+}
+
+.round-bar--playing .round-bar__dot {
+  background: var(--accent-blue);
+  box-shadow: 0 0 8px var(--accent-blue);
+}
+
+.round-bar--payout .round-bar__dot {
+  background: var(--text-secondary);
+}
+
+.round-bar__time {
+  margin-left: auto;
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.round-bets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.round-bets__item {
+  padding: 2px 6px;
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.round-bets__item--me {
   background: var(--accent-green-soft);
   border-color: var(--accent-green);
   color: var(--accent-green);
-}
-
-/* Отключаем pointer-events для значка ? внутри game-tile, чтобы клик шел на help,
-   но при этом карточка тоже кликабельна */
-.game-tile__help {
-  pointer-events: auto;
-}
-
-/* На всякий случай — увеличим hit-area на мобильных */
-@media (max-width: 380px) {
-  .game-tile__help {
-    width: 22px;
-    height: 22px;
-    font-size: 13px;
-  }
+  font-weight: 800;
 }

@@ -1,5 +1,5 @@
 /* ============================================================
-   UI-ХЕЛПЕРЫ: тема, табы, тосты, модалки, анимация чисел, haptic
+   UI-ХЕЛПЕРЫ: тема, табы, тосты (со свайпом), модалки, анимация чисел, haptic
    ============================================================ */
 
 const THEME_KEY = "app_theme";
@@ -13,12 +13,9 @@ export function haptic(type = "light") {
     else if (type === "error") hf.notificationOccurred("error");
     else if (type === "warning") hf.notificationOccurred("warning");
     else hf.impactOccurred(type);
-  } catch {
-    // игнорируем в браузере
-  }
+  } catch {}
 }
 
-/* ---------- Тема ---------- */
 export function initTheme() {
   const html = document.documentElement;
   const saved = localStorage.getItem(THEME_KEY);
@@ -45,9 +42,7 @@ export function initTheme() {
   });
 }
 
-/* ---------- Табы (с плавающим индикатором) ---------- */
 let tabsInitialized = false;
-
 export function initTabs(onBeforeSwitch) {
   if (tabsInitialized) return;
   tabsInitialized = true;
@@ -55,30 +50,22 @@ export function initTabs(onBeforeSwitch) {
   const tabs = Array.from(document.querySelectorAll(".tab[data-tab]"));
   const indicator = document.querySelector(".tabs__indicator");
   const screens = Array.from(document.querySelectorAll("[data-screen]"));
-
   if (!tabs.length) return;
-
   const order = tabs.map((t) => t.dataset.tab);
 
   function setActive(tabName, { silent = false } = {}) {
     const idx = order.indexOf(tabName);
     if (idx === -1) return;
-
     tabs.forEach((t) => {
       const active = t.dataset.tab === tabName;
       t.classList.toggle("tab--active", active);
       t.setAttribute("aria-selected", active ? "true" : "false");
     });
-
-    if (indicator) {
-      indicator.style.transform = `translateX(${idx * 100}%)`;
-    }
-
+    if (indicator) indicator.style.transform = `translateX(${idx * 100}%)`;
     screens.forEach((s) => {
       const active = s.dataset.screen === tabName;
       s.classList.toggle("screen--active", active);
     });
-
     if (!silent) haptic("selection");
   }
 
@@ -93,7 +80,6 @@ export function initTabs(onBeforeSwitch) {
     });
   });
 
-  // Начальное состояние по активному табу в HTML
   const initialTab = tabs.find((t) => t.classList.contains("tab--active"))?.dataset.tab || "games";
   setActive(initialTab, { silent: true });
 
@@ -102,18 +88,76 @@ export function initTabs(onBeforeSwitch) {
   window.__forceTab = (name) => setActive(name);
 }
 
-/* ---------- Тосты ---------- */
-export function showToast(message, type = "info", duration = 2600) {
+/* ---------- ТОСТЫ СО СВАЙПОМ ---------- */
+export function showToast(message, type = "info", duration = 3200) {
   const root = document.getElementById("toast-root") || document.body;
   const el = document.createElement("div");
   el.className = `toast ${type !== "info" ? `toast--${type}` : ""}`;
   el.textContent = message;
+  el.style.willChange = "transform, opacity";
   root.appendChild(el);
 
-  setTimeout(() => {
-    el.classList.add("is-leaving");
+  let dismissed = false;
+  const dismiss = (dirX = 0) => {
+    if (dismissed) return;
+    dismissed = true;
+    el.style.transform = `translateX(${dirX * 130}%)`;
+    el.style.opacity = "0";
     setTimeout(() => el.remove(), 200);
-  }, duration);
+  };
+
+  const timer = setTimeout(() => dismiss(1), duration);
+
+  let startX = 0, startY = 0, tracking = false;
+  const onStart = (e) => {
+    const t = e.touches?.[0] || e;
+    startX = t.clientX;
+    startY = t.clientY;
+    tracking = true;
+    clearTimeout(timer);
+  };
+  const onMove = (e) => {
+    if (!tracking) return;
+    const t = e.touches?.[0] || e;
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+      const tx = Math.abs(dx) > Math.abs(dy) ? dx * 0.7 : 0;
+      const ty = Math.min(0, dy * 0.7);
+      el.style.transform = `translate(${tx}px, ${ty}px)`;
+      el.style.opacity = String(Math.max(0.3, 1 - (Math.abs(dx) + Math.abs(dy)) / 400));
+    }
+  };
+  const onEnd = (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches?.[0] || e;
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      dismiss(dx > 0 ? 1 : -1);
+    } else if (dy < -40 && Math.abs(dy) > Math.abs(dx)) {
+      // Свайп вверх — закрыть
+      el.style.transform = "translateY(-120%)";
+      el.style.opacity = "0";
+      setTimeout(() => el.remove(), 200);
+      dismissed = true;
+    } else {
+      el.style.transform = "";
+      el.style.opacity = "";
+      // Возобновляем автозакрытие
+      setTimeout(() => { if (!dismissed) dismiss(1); }, 1800);
+    }
+  };
+
+  el.addEventListener("touchstart", onStart, { passive: true });
+  el.addEventListener("touchmove", onMove, { passive: true });
+  el.addEventListener("touchend", onEnd, { passive: true });
+  el.addEventListener("mousedown", onStart);
+  el.addEventListener("mousemove", onMove);
+  el.addEventListener("mouseup", onEnd);
+
+  el.addEventListener("click", () => dismiss(1));
 }
 
 /* ---------- Нижний лист (модалка) ---------- */
@@ -155,24 +199,17 @@ export function openSheet({ title, bodyHtml, actions = [] }) {
       overlay.style.opacity = "0";
       sheet.style.transform = "translateY(100%)";
       sheet.style.transition = "transform 200ms var(--ease-out)";
-      setTimeout(() => {
-        overlay.remove();
-        resolve(value);
-      }, 200);
+      setTimeout(() => { overlay.remove(); resolve(value); }, 200);
     }
 
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) close(null);
-    });
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(null); });
   });
 }
 
-/* ---------- Анимация чисел ---------- */
 export function animateNumber(el, from, to, duration = 420, formatter = (v) => String(Math.round(v))) {
   if (!el) return;
   const start = performance.now();
   const delta = to - from;
-
   function frame(now) {
     const t = Math.min((now - start) / duration, 1);
     const eased = 1 - Math.pow(1 - t, 3);
@@ -184,7 +221,6 @@ export function animateNumber(el, from, to, duration = 420, formatter = (v) => S
   requestAnimationFrame(frame);
 }
 
-/* ---------- Пульс элемента ---------- */
 export function pulseElement(el) {
   if (!el) return;
   el.classList.remove("is-pulsing");
@@ -193,7 +229,6 @@ export function pulseElement(el) {
   setTimeout(() => el.classList.remove("is-pulsing"), 400);
 }
 
-/* ---------- Эффект выигрыша / проигрыша ---------- */
 export function flashResult(container, isWin) {
   if (!container) return;
   const cls = isWin ? "playfield--win" : "playfield--lose";

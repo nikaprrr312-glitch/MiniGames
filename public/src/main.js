@@ -18,6 +18,7 @@ import * as coin from "./games/solo/coin.js";
 import * as mines from "./games/solo/mines.js";
 import * as guess from "./games/solo/guess.js";
 import * as arcade from "./games/solo/arcade.js";
+import * as roundGames from "./games/solo/round-games.js";
 import * as durak from "./games/solo/durak.js";
 import * as extra from "./games/solo/extra-games.js";
 
@@ -29,71 +30,72 @@ const LS_DEMO_BAL = "demo_stars_balance";
 const NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
 
 const MODULES = {
-  // Базовые механики
   dice, coin, mines, guess,
-  crash: arcade, wheel: arcade, plinko: arcade,
-  hilo: arcade, roulette: arcade, safe: arcade,
-  tower: arcade, rps: arcade, penalty: arcade,
-  jackpot: arcade, blackjack: arcade, thimbles: arcade,
+  // Раундовые казино-автоматы (через RoundEngine)
+  crash: roundGames,
+  wheel: roundGames,
+  jackpot: roundGames,
+  roulette: roundGames,
+  // Обычные (пошаговые) из arcade
+  plinko: arcade,
+  hilo: arcade,
+  safe: arcade,
+  tower: arcade,
+  rps: arcade,
+  penalty: arcade,
+  blackjack: arcade,
+  thimbles: arcade,
   // Новые
   durak,
   poker: extra, keno: extra, baccarat: extra,
 };
 
-/* ─── Каталог 50 игр ──────────────────────────────────────────────────
-   mechanic — slug модуля, variant — уточнение (используется в игре как game.variant)
-   modes: ["solo"] — только free; ["duo"], ["multi"] — можно на ставки. */
 const ALL_GAMES = [
-  // ── Кости (5 вариантов)
-  { slug: "dice", variant: "exact",  title: "Кости: Точное число", icon: "🎲", odds: "5,7×",  chance: "17 %",  modes: ["solo"] },
-  { slug: "dice", variant: "range",  title: "Кости: Диапазон",     icon: "🎲", odds: "1,9×",  chance: "67 %",  modes: ["solo", "duo"] },
-  { slug: "dice", variant: "low",    title: "Кости: Меньше 4",     icon: "🎲", odds: "1,9×",  chance: "50 %",  modes: ["solo", "duo"] },
-  { slug: "dice", variant: "high",   title: "Кости: Больше 3",     icon: "🎲", odds: "1,9×",  chance: "50 %",  modes: ["solo", "duo"] },
-  { slug: "dice", variant: "double", title: "Кости: Дубль",        icon: "🎲", odds: "5,7×",  chance: "17 %",  modes: ["solo"] },
-  // ── Монетка (2 варианта)
-  { slug: "coin", variant: "std",  title: "Монетка",               icon: "🪙", odds: "1,9×",  chance: "50 %",  modes: ["solo", "duo"] },
-  { slug: "coin", variant: "best", title: "Монетка: до 2 побед",   icon: "🪙", odds: "1,9×",  chance: "50 %",  modes: ["solo", "duo"] },
-  // ── Мины (4 варианта)
-  { slug: "mines", variant: "3x3", title: "Мины 3×3",              icon: "💣", odds: "до 5×",  chance: "77 %",  modes: ["solo"] },
-  { slug: "mines", variant: "5x5", title: "Мины 5×5",              icon: "💣", odds: "до 24×", chance: "88 %",  modes: ["solo", "duo"] },
-  { slug: "mines", variant: "7x7", title: "Мины 7×7",              icon: "💣", odds: "до 50×", chance: "92 %",  modes: ["solo"] },
-  { slug: "mines", variant: "5x5h", title: "Мины 5×5 · Хард",      icon: "💣", odds: "до 12×", chance: "80 %",  modes: ["solo", "duo"] },
-  // ── Угадай число (3 варианта)
-  { slug: "guess", variant: "1-10",  title: "Угадай 1–10",         icon: "🎯", odds: "9,5×",  chance: "10 %",  modes: ["solo"] },
-  { slug: "guess", variant: "1-50",  title: "Угадай 1–50",         icon: "🎯", odds: "47×",   chance: "2 %",   modes: ["solo"] },
-  { slug: "guess", variant: "1-100", title: "Угадай 1–100",        icon: "🎯", odds: "95×",   chance: "1 %",   modes: ["solo"] },
-  // ── Arcade (12)
-  { slug: "crash",     variant: "std",   title: "Crash Ракета",         icon: "🚀", odds: "до 10×",  chance: "Динамика", modes: ["solo", "duo", "multi"] },
-  { slug: "crash",     variant: "turbo", title: "Crash · Турбо",        icon: "🚀", odds: "до 100×", chance: "Динамика", modes: ["solo", "duo"] },
-  { slug: "wheel",     variant: "std",   title: "Колесо Фортуны",       icon: "🎡", odds: "до 5,0×", chance: "50 %",     modes: ["solo", "duo"] },
-  { slug: "wheel",     variant: "high",  title: "Колесо · Хайроллер",   icon: "🎡", odds: "до 20×",  chance: "30 %",     modes: ["solo", "multi"] },
-  { slug: "plinko",    variant: "7",     title: "Plinko 7",             icon: "⚪", odds: "до 5,0×", chance: "Каскад",   modes: ["solo"] },
-  { slug: "plinko",    variant: "9",     title: "Plinko 9",             icon: "⚪", odds: "до 10×",  chance: "Каскад",   modes: ["solo", "duo"] },
-  { slug: "hilo",      variant: "std",   title: "Больше/Меньше",        icon: "🃏", odds: "1,9×",    chance: "50 %",     modes: ["solo", "duo"] },
-  { slug: "hilo",      variant: "turbo", title: "Больше/Меньше · Турбо", icon: "🃏", odds: "3,8×",   chance: "50 %",     modes: ["solo", "duo"] },
-  { slug: "roulette",  variant: "eu",    title: "Рулетка",              icon: "🎰", odds: "1,9×",    chance: "50 %",     modes: ["solo", "duo", "multi"] },
-  { slug: "roulette",  variant: "us",    title: "Рулетка · Американская", icon: "🎰", odds: "1,9×",  chance: "48 %",     modes: ["solo", "multi"] },
-  { slug: "roulette",  variant: "straight", title: "Рулетка · Прямое число", icon: "🎰", odds: "35×", chance: "2,7 %",   modes: ["solo"] },
-  { slug: "safe",      variant: "4",     title: "Взлом сейфа 4",        icon: "🔐", odds: "3,8×",    chance: "25 %",     modes: ["solo", "duo"] },
-  { slug: "safe",      variant: "6",     title: "Взлом сейфа 6",        icon: "🔐", odds: "5,7×",    chance: "17 %",     modes: ["solo"] },
-  { slug: "tower",     variant: "5",     title: "Башня 5",              icon: "🧗", odds: "до 5×",   chance: "50 %",     modes: ["solo"] },
-  { slug: "tower",     variant: "8",     title: "Башня 8",              icon: "🧗", odds: "до 15×",  chance: "50 %",     modes: ["solo", "duo"] },
-  { slug: "tower",     variant: "12",    title: "Башня 12",             icon: "🧗", odds: "до 50×",  chance: "50 %",     modes: ["solo"] },
-  { slug: "rps",       variant: "classic", title: "Камень-Ножницы-Бумага", icon: "✊", odds: "1,9×", chance: "33 %",   modes: ["solo", "duo", "multi"] },
-  { slug: "rps",       variant: "turbo", title: "КНБ · Турбо",          icon: "✊", odds: "3,8×",    chance: "33 %",     modes: ["solo", "duo"] },
-  { slug: "penalty",   variant: "classic", title: "Пенальти",           icon: "⚽", odds: "1,9×",    chance: "83 %",     modes: ["solo", "duo"] },
-  { slug: "penalty",   variant: "hard",  title: "Пенальти · Хард",      icon: "⚽", odds: "2,5×",    chance: "67 %",     modes: ["solo"] },
-  { slug: "jackpot",   variant: "x100",  title: "Джекпот ×100",         icon: "💰", odds: "до 100×", chance: "Редко",    modes: ["solo", "multi"] },
-  { slug: "blackjack", variant: "classic", title: "Блэкджек 21",        icon: "🃑", odds: "1,9×",    chance: "~45 %",    modes: ["solo", "duo"] },
-  { slug: "blackjack", variant: "turbo", title: "Блэкджек · Турбо",     icon: "🃑", odds: "2,5×",    chance: "~45 %",    modes: ["solo", "duo"] },
-  { slug: "thimbles",  variant: "3",     title: "Напёрстки 3",          icon: "🥤", odds: "2,8×",    chance: "33 %",     modes: ["solo", "duo"] },
-  { slug: "thimbles",  variant: "5",     title: "Напёрстки 5",          icon: "🥤", odds: "5,5×",    chance: "20 %",     modes: ["solo"] },
-  // ── Новые (Дурак, Покер, Кено, Баккара)
-  { slug: "durak",     variant: "classic", title: "Дурак · Подкидной",  icon: "🃏", odds: "1,9×",    chance: "50 %",     modes: ["solo", "duo"] },
-  { slug: "durak",     variant: "perevod", title: "Дурак · Переводной", icon: "🃏", odds: "1,9×",    chance: "50 %",     modes: ["solo", "duo"] },
-  { slug: "poker",     variant: "video",  title: "Видеопокер",          icon: "🎰", odds: "до 250×", chance: "~45 %",    modes: ["solo"] },
-  { slug: "keno",      variant: "classic", title: "Кено",               icon: "🎲", odds: "до 1000×", chance: "Редко",   modes: ["solo", "multi"] },
-  { slug: "baccarat",  variant: "classic", title: "Баккара",            icon: "🎴", odds: "1,9×",    chance: "45 %",     modes: ["solo", "duo"] },
+  { slug: "dice",      variant: "exact",  title: "Кости: Точное число",   icon: "🎲", odds: "5,7×",   chance: "17 %",  modes: ["solo"] },
+  { slug: "dice",      variant: "range",  title: "Кости: Диапазон",       icon: "🎲", odds: "1,9×",   chance: "67 %",  modes: ["solo"] },
+  { slug: "dice",      variant: "low",    title: "Кости: Меньше 4",       icon: "🎲", odds: "1,9×",   chance: "50 %",  modes: ["solo"] },
+  { slug: "dice",      variant: "high",   title: "Кости: Больше 3",       icon: "🎲", odds: "1,9×",   chance: "50 %",  modes: ["solo"] },
+  { slug: "dice",      variant: "double", title: "Кости: Дубль",          icon: "🎲", odds: "5,7×",   chance: "17 %",  modes: ["solo"] },
+  { slug: "coin",      variant: "std",    title: "Монетка",               icon: "🪙", odds: "1,9×",   chance: "50 %",  modes: ["solo"] },
+  { slug: "coin",      variant: "best",   title: "Монетка: до 2 побед",   icon: "🪙", odds: "1,9×",   chance: "50 %",  modes: ["solo"] },
+  { slug: "mines",     variant: "3x3",    title: "Мины 3×3",              icon: "💣", odds: "до 5×",  chance: "77 %",  modes: ["solo"] },
+  { slug: "mines",     variant: "5x5",    title: "Мины 5×5",              icon: "💣", odds: "до 24×", chance: "88 %",  modes: ["solo"] },
+  { slug: "mines",     variant: "7x7",    title: "Мины 7×7",              icon: "💣", odds: "до 50×", chance: "92 %",  modes: ["solo"] },
+  { slug: "mines",     variant: "5x5h",   title: "Мины 5×5 · Хард",       icon: "💣", odds: "до 12×", chance: "80 %",  modes: ["solo"] },
+  { slug: "guess",     variant: "1-10",   title: "Угадай 1–10",           icon: "🎯", odds: "9,5×",   chance: "10 %",  modes: ["solo"] },
+  { slug: "guess",     variant: "1-50",   title: "Угадай 1–50",           icon: "🎯", odds: "47×",    chance: "2 %",   modes: ["solo"] },
+  { slug: "guess",     variant: "1-100",  title: "Угадай 1–100",          icon: "🎯", odds: "95×",    chance: "1 %",   modes: ["solo"] },
+  // ── Раундовые казино (через round-games.js)
+  { slug: "crash",     variant: "std",    title: "Crash Ракета",          icon: "🚀", odds: "до 10×", chance: "Динамика", modes: ["solo", "duo"] },
+  { slug: "crash",     variant: "turbo",  title: "Crash · Турбо",         icon: "🚀", odds: "до 20×", chance: "Динамика", modes: ["solo"] },
+  { slug: "wheel",     variant: "std",    title: "Колесо Фортуны",        icon: "🎡", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo"] },
+  { slug: "wheel",     variant: "high",   title: "Колесо · Хайроллер",    icon: "🎡", odds: "1,9×",   chance: "50 %",     modes: ["solo"] },
+  { slug: "jackpot",   variant: "x5",     title: "Джекпот ×5",            icon: "💰", odds: "до 5×",  chance: "Редко",    modes: ["solo", "duo"] },
+  { slug: "roulette",  variant: "eu",     title: "Рулетка",               icon: "🎰", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo"] },
+  { slug: "roulette",  variant: "us",     title: "Рулетка · Американская", icon: "🎰", odds: "1,9×",  chance: "48 %",     modes: ["solo"] },
+  // ── Пошаговые (arcade.js)
+  { slug: "plinko",    variant: "7",      title: "Plinko 7",              icon: "⚪", odds: "до 5×",  chance: "Каскад",   modes: ["solo"] },
+  { slug: "plinko",    variant: "9",      title: "Plinko 9",              icon: "⚪", odds: "до 10×", chance: "Каскад",   modes: ["solo"] },
+  { slug: "hilo",      variant: "std",    title: "Больше/Меньше",         icon: "🃏", odds: "1,9×",   chance: "50 %",     modes: ["solo"] },
+  { slug: "hilo",      variant: "turbo",  title: "Больше/Меньше · Турбо", icon: "🃏", odds: "3,8×",   chance: "50 %",     modes: ["solo"] },
+  { slug: "safe",      variant: "4",      title: "Взлом сейфа 4",         icon: "🔐", odds: "3,8×",   chance: "25 %",     modes: ["solo"] },
+  { slug: "safe",      variant: "6",      title: "Взлом сейфа 6",         icon: "🔐", odds: "5,7×",   chance: "17 %",     modes: ["solo"] },
+  { slug: "tower",     variant: "5",      title: "Башня 5",               icon: "🧗", odds: "до 5×",  chance: "50 %",     modes: ["solo"] },
+  { slug: "tower",     variant: "8",      title: "Башня 8",               icon: "🧗", odds: "до 15×", chance: "50 %",     modes: ["solo"] },
+  { slug: "tower",     variant: "12",     title: "Башня 12",              icon: "🧗", odds: "до 50×", chance: "50 %",     modes: ["solo"] },
+  { slug: "rps",       variant: "classic", title: "Камень-Ножницы-Бумага", icon: "✊", odds: "1,9×",  chance: "33 %",     modes: ["solo"] },
+  { slug: "rps",       variant: "turbo",  title: "КНБ · Турбо",           icon: "✊", odds: "3,8×",   chance: "33 %",     modes: ["solo"] },
+  { slug: "penalty",   variant: "classic", title: "Пенальти",             icon: "⚽", odds: "1,9×",   chance: "83 %",     modes: ["solo"] },
+  { slug: "penalty",   variant: "hard",   title: "Пенальти · Хард",       icon: "⚽", odds: "2,5×",   chance: "67 %",     modes: ["solo"] },
+  { slug: "blackjack", variant: "classic", title: "Блэкджек 21",          icon: "🃑", odds: "1,9×",   chance: "~45 %",    modes: ["solo"] },
+  { slug: "blackjack", variant: "turbo",  title: "Блэкджек · Турбо",      icon: "🃑", odds: "2,5×",   chance: "~45 %",    modes: ["solo"] },
+  { slug: "thimbles",  variant: "3",      title: "Напёрстки 3",           icon: "🥤", odds: "2,8×",   chance: "33 %",     modes: ["solo"] },
+  { slug: "thimbles",  variant: "5",      title: "Напёрстки 5",           icon: "🥤", odds: "5,5×",   chance: "20 %",     modes: ["solo"] },
+  { slug: "durak",     variant: "classic", title: "Дурак · Подкидной",    icon: "🃏", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo"] },
+  { slug: "durak",     variant: "perevod", title: "Дурак · Переводной",   icon: "🃏", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo"] },
+  { slug: "poker",     variant: "video",  title: "Видеопокер",            icon: "🎰", odds: "до 250×", chance: "~45 %",   modes: ["solo"] },
+  { slug: "keno",      variant: "classic", title: "Кено",                 icon: "🎲", odds: "до 1000×", chance: "Редко",  modes: ["solo"] },
+  { slug: "baccarat",  variant: "classic", title: "Баккара",              icon: "🎴", odds: "1,9×",   chance: "45 %",     modes: ["solo"] },
 ];
 
 const card = document.getElementById("app-card") || document.querySelector(".card");
@@ -102,8 +104,8 @@ let session = null;
 let profile = { id: "guest", nickname: "Игрок", balance: 1000 };
 let currentGame = null;
 let lastShownBalance = 0;
-let lobbyMode = "bets";     // "bets" | "free"
-let formatFilter = "all";   // "all" | "free" | "solo" | "duo" | "multi"
+let lobbyMode = "bets";
+let formatFilter = "all";
 let serverGamesMap = {};
 let guestMode = true;
 let currencyMode = "stars";
@@ -116,7 +118,7 @@ const rawApi = createApi({
   reauth: authenticate,
 });
 
-/* ─── Комиссия PvP: 3–5% в зависимости от банка ─────────────────────── */
+/* ─── Комиссия PvP (для Дурака и дуэлей) ─── */
 function getCommissionRate(bank) {
   if (bank < 200) return 0.05;
   if (bank < 2000) return 0.04;
@@ -164,6 +166,15 @@ const api = {
       while (m.size < 3) m.add(Math.floor(Math.random() * 25));
       localBetSessions.get(sid).mines = [...m];
     }
+
+    // Мета: учёт ставок
+    try {
+      const meta = JSON.parse(localStorage.getItem("player_meta") || "{}");
+      meta.totalBets = (meta.totalBets || 0) + bet;
+      meta.totalLost = (meta.totalLost || 0) + bet;
+      if (!meta.joinedAt) meta.joinedAt = new Date().toISOString();
+      localStorage.setItem("player_meta", JSON.stringify(meta));
+    } catch {}
 
     return { session_id: sid, balance: nextBal };
   },
@@ -277,6 +288,22 @@ function recordRound(win, payout, title) {
     stats.wins += 1;
     if (payout > 0) prependTx(`Победа · ${title}`, payout);
   }
+  try {
+    const meta = JSON.parse(localStorage.getItem("player_meta") || "{}");
+    if (!meta.joinedAt) meta.joinedAt = new Date().toISOString();
+    meta.totalWon = (meta.totalWon || 0) + (win ? payout : 0);
+    meta.biggestWin = Math.max(meta.biggestWin || 0, payout || 0);
+    if (title) {
+      meta.gameCounts = meta.gameCounts || {};
+      meta.gameCounts[title] = (meta.gameCounts[title] || 0) + 1;
+      let best = "—", bestN = 0;
+      for (const [k, v] of Object.entries(meta.gameCounts)) {
+        if (v > bestN) { best = k; bestN = v; }
+      }
+      meta.favorite = best;
+    }
+    localStorage.setItem("player_meta", JSON.stringify(meta));
+  } catch {}
 }
 
 function prependTx(label, delta) {
@@ -494,7 +521,6 @@ function renderNickname() {
   input.focus();
 }
 
-/* ─── Лобби: 50 игр, расширенный фильтр, значки ? ───────────────────── */
 async function showMenu() {
   currentGame?.destroy?.();
   currentGame = null;
@@ -508,14 +534,12 @@ async function showMenu() {
     } catch {}
   }
 
-  // Экономика: Соло → всегда Free. Дуо/Мульти → выбирает пользователь.
-  const isSoloForcedFree = formatFilter === "solo";
-  const isFree = lobbyMode === "free" || isSoloForcedFree || formatFilter === "free";
+  const isFree = lobbyMode === "free" || formatFilter === "free";
+  const soloForcedFree = formatFilter === "solo";
 
-  // Фильтр по режиму
   function passesFilter(g) {
     if (formatFilter === "all") return true;
-    if (formatFilter === "free") return true; // все игры доступны в free
+    if (formatFilter === "free") return true;
     if (formatFilter === "solo") return g.modes.includes("solo");
     if (formatFilter === "duo") return g.modes.includes("duo");
     if (formatFilter === "multi") return g.modes.includes("multi");
@@ -532,18 +556,13 @@ async function showMenu() {
   };
 
   const tilesHtml = filteredGames.map((g) => {
-    // Бейдж: Free / множитель / PvP
     let badge;
-    if (isFree || g.modes.includes("solo") && formatFilter === "solo") badge = "FREE";
-    else if (g.modes.includes("duo") || g.modes.includes("multi")) badge = `${g.odds} · PvP`;
+    if (isFree || soloForcedFree) badge = "FREE";
     else badge = g.odds;
-
-    const sub = isFree
+    const sub = isFree || soloForcedFree
       ? formatLabels[formatFilter]
       : `Шанс ${g.chance}`;
-
     const safeTitle = g.title.replace(/"/g, "&quot;");
-
     return `
       <button class="game-tile" data-slug="${g.slug}" data-variant="${g.variant || ""}" type="button" title="${safeTitle}">
         <span class="game-tile__help" data-help="${g.slug}" role="button" aria-label="Правила">?</span>
@@ -561,16 +580,14 @@ async function showMenu() {
         <h1 class="card__title" id="greeting">Привет!</h1>
         <p class="card__hint" style="margin-top:4px;">
           ${isFree
-            ? (isSoloForcedFree
-                ? "Соло-игры — бесплатные (тренировка). Для ставок выберите Дуо или Мульти."
-                : "Игра на интерес без списания баланса")
-            : "PvP на ставки: банк = ставка × 2, комиссия 3–5%"}
+            ? (soloForcedFree ? "Соло-игры — бесплатные (тренировка). Для ставок выберите Дуо или Мульти." : "Игра на интерес без списания баланса")
+            : "Казино-автоматы: house edge ~5% · раунды каждые ~30 сек"}
         </p>
       </div>
 
       <div class="mode-switch">
-        <button class="mode-switch__btn ${!isFree ? "is-active" : ""}" data-mode="bets" type="button" ${isSoloForcedFree ? "disabled" : ""}>★ На ставки</button>
-        <button class="mode-switch__btn ${isFree ? "is-active" : ""}" data-mode="free" type="button">🎮 Без ставок</button>
+        <button class="mode-switch__btn ${!isFree && !soloForcedFree ? "is-active" : ""}" data-mode="bets" type="button" ${soloForcedFree ? "disabled" : ""}>★ На ставки</button>
+        <button class="mode-switch__btn ${isFree || soloForcedFree ? "is-active" : ""}" data-mode="free" type="button">🎮 Без ставок</button>
       </div>
 
       <div class="filter-row" style="grid-template-columns: repeat(5, 1fr);">
@@ -582,7 +599,7 @@ async function showMenu() {
       </div>
 
       <p class="card__hint" style="font-size:12px;">
-        ${filteredGames.length} игр${filteredGames.length === 1 ? "а" : ""} · нажмите <b>?</b> на карточке, чтобы увидеть правила
+        ${filteredGames.length} игр · нажмите <b>?</b> на карточке для правил
       </p>
 
       <div class="games-grid">${tilesHtml}</div>
@@ -591,7 +608,6 @@ async function showMenu() {
   document.getElementById("greeting").textContent = `Привет, ${profile.nickname}`;
   setBalance(profile.balance);
 
-  // Переключатель "На ставки / Без ставок"
   card.querySelectorAll(".mode-switch__btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.disabled) {
@@ -602,11 +618,11 @@ async function showMenu() {
       if (lobbyMode === btn.dataset.mode) return;
       haptic("selection");
       lobbyMode = btn.dataset.mode;
+      if (formatFilter === "solo") formatFilter = "all";
       showMenu();
     });
   });
 
-  // Фильтр по формату
   card.querySelectorAll(".filter-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (formatFilter === btn.dataset.fmt) return;
@@ -616,27 +632,23 @@ async function showMenu() {
     });
   });
 
-  // Клик по карточке игры (открыть) или значку ? (правила)
   card.querySelectorAll(".game-tile").forEach((tile) => {
     tile.addEventListener("click", (e) => {
       const help = e.target.closest(".game-tile__help");
       if (help) {
         e.stopPropagation();
         haptic("light");
-        const slug = help.dataset.help;
-        showRules(slug);
+        showRules(help.dataset.help);
         return;
       }
-
       haptic("light");
       const slug = tile.dataset.slug;
       const variant = tile.dataset.variant || "";
       const meta = ALL_GAMES.find((x) => x.slug === slug && (x.variant || "") === variant);
       if (!meta) return;
 
-      // Соло → всегда FREE, независимо от lobbyMode
       const soloOnly = meta.modes.length === 1 && meta.modes[0] === "solo";
-      const effectiveFree = isSoloForcedFree || lobbyMode === "free" || soloOnly;
+      const effectiveFree = soloForcedFree || lobbyMode === "free" || soloOnly;
 
       const srv = serverGamesMap[slug] || {
         slug,
@@ -687,14 +699,81 @@ function wireAllButtons() {
     haptic("light");
     const tgId = session?.telegramId || tg?.initDataUnsafe?.user?.id || "Демо-режим";
     const winRate = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+    const meta = JSON.parse(localStorage.getItem("player_meta") || "{}");
+    const joinedAt = meta.joinedAt || new Date().toISOString();
+    const joinedDate = new Date(joinedAt).toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" });
+    const totalBets = meta.totalBets || 0;
+    const totalWon = meta.totalWon || 0;
+    const totalLost = meta.totalLost || 0;
+    const profit = totalWon - totalLost;
+    const biggestWin = meta.biggestWin || 0;
+    const favorite = meta.favorite || "—";
+
+    const profitCls = profit >= 0 ? "tx-item__pos" : "tx-item__neg";
+    const profitSign = profit >= 0 ? "+" : "−";
+
     const action = await showModal({
       title: `Профиль · ${profile?.nickname || "Игрок"}`,
       bodyHtml: `
-        <div class="profile-sheet-grid">
-          <div class="wallet-card"><span class="wallet-card__label">Telegram ID</span><span class="wallet-card__amount" style="font-size:14px;">${tgId}</span></div>
-          <div class="wallet-card"><span class="wallet-card__label">Баланс</span><span class="wallet-card__amount" style="font-size:14px;">${fmt(profile?.balance ?? 0)} ★</span></div>
-          <div class="wallet-card"><span class="wallet-card__label">Сыграно</span><span class="wallet-card__amount" style="font-size:14px;">${stats.played}</span></div>
-          <div class="wallet-card"><span class="wallet-card__label">Винрейт</span><span class="wallet-card__amount" style="font-size:14px;">${winRate}%</span></div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="wallet-cards" style="grid-template-columns:1fr 1fr;">
+            <div class="wallet-card">
+              <span class="wallet-card__label">Telegram ID</span>
+              <span class="wallet-card__amount" style="font-size:13px;">${tgId}</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">С нами с</span>
+              <span class="wallet-card__amount" style="font-size:13px;">${joinedDate}</span>
+            </div>
+          </div>
+
+          <div class="wallet-card">
+            <span class="wallet-card__label">Баланс</span>
+            <span class="wallet-card__amount" style="font-size:18px;">${fmt(profile?.balance ?? 0)} ★</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="wallet-card">
+              <span class="wallet-card__label">Сыграно раундов</span>
+              <span class="wallet-card__amount" style="font-size:15px;">${stats.played}</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">Побед</span>
+              <span class="wallet-card__amount" style="font-size:15px;">${stats.wins}</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">Винрейт</span>
+              <span class="wallet-card__amount" style="font-size:15px;">${winRate}%</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">Ставок сделано</span>
+              <span class="wallet-card__amount" style="font-size:15px;">${fmt(totalBets)} ★</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">Выиграно всего</span>
+              <span class="wallet-card__amount" style="font-size:15px; color:var(--accent-green);">+${fmt(totalWon)} ★</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">Проиграно всего</span>
+              <span class="wallet-card__amount" style="font-size:15px; color:var(--accent-red);">−${fmt(totalLost)} ★</span>
+            </div>
+          </div>
+
+          <div class="wallet-card" style="border-color:${profit >= 0 ? "rgba(0,230,118,0.35)" : "rgba(255,77,77,0.35)"};">
+            <span class="wallet-card__label">Чистый профит</span>
+            <span class="wallet-card__amount ${profitCls}" style="font-size:20px;">${profitSign}${fmt(Math.abs(profit))} ★</span>
+          </div>
+
+          <div class="wallet-cards" style="grid-template-columns:1fr 1fr;">
+            <div class="wallet-card">
+              <span class="wallet-card__label">Лучший выигрыш</span>
+              <span class="wallet-card__amount" style="font-size:14px;">${fmt(biggestWin)} ★</span>
+            </div>
+            <div class="wallet-card">
+              <span class="wallet-card__label">Любимая игра</span>
+              <span class="wallet-card__amount" style="font-size:14px;">${favorite}</span>
+            </div>
+          </div>
         </div>`,
       actions: [
         { label: "Открыть кошелёк ★", value: "wallet" },
@@ -702,6 +781,7 @@ function wireAllButtons() {
         { label: "Закрыть", value: "" },
       ],
     });
+
     if (action === "wallet") switchTab("wallet");
     else if (action === "invite") shareWithFriend("Заходи в Mini Games! Сыграем дуэль 1 на 1 🎲");
   });
@@ -829,7 +909,6 @@ function wireAllButtons() {
     setBalance(cur - bet);
     await new Promise((r) => setTimeout(r, 700));
     const win = Math.random() < 0.52;
-    // Банк = 2 × ставка, комиссия 3–5% → победителю
     const bank = bet * 2;
     const payout = win ? commissionPayout(bank) : 0;
     if (win) {
