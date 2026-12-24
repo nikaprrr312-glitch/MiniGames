@@ -191,13 +191,16 @@ export function bindShell(root, cfg, { onBack, freePlay = false }) {
   };
 }
 
-export function resultHTML(win, payout, { freePlay = false } = {}) {
-  const label = freePlay
-    ? win ? "Победа! Отличный ход" : "Мимо! Попробуй ещё"
-    : win ? `Выигрыш +${fmt(payout)} ★` : "Не повезло";
+export function resultHTML(win, payout, { freePlay = false, tie = false } = {}) {
+  const label = tie
+    ? (freePlay ? "Ничья — попробуй ещё" : "Ничья — ставка возвращена")
+    : freePlay
+      ? win ? "Победа! Отличный ход" : "Мимо! Попробуй ещё"
+      : win ? `Выигрыш +${fmt(payout)} ★` : "Не повезло";
 
+  const cls = tie ? "" : (win ? "is-win" : "is-lose");
   return `
-    <div class="result-banner ${win ? "is-win" : "is-lose"}">
+    <div class="result-banner ${cls}">
       <span class="game__verdict">${label}</span>
       <button class="btn-pill btn-pill--accept game__retry" type="button">Ещё раз</button>
     </div>`;
