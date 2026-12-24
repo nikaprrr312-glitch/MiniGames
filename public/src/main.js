@@ -13,7 +13,7 @@ import {
 import { setupPayments } from "./js/payments-handler.js";
 import {
   createLobby, loadLobbies, findLobby, shareLobbyLink,
-  copyToClipboard, renderLobbyCard, saveLobbies,
+  copyToClipboard, renderLobbyCard,
 } from "./js/lobby.js";
 import { fmt } from "./games/solo/shared.js";
 import { getRules } from "./games/solo/game-rules.js";
@@ -34,9 +34,15 @@ const LS_KEY = "game_profile";
 const LS_DEMO_BAL = "demo_stars_balance";
 const NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
 
-// Имя бота для шаринга — поменяй на своё из @BotFather
 const BOT_USERNAME = "AgentHiRobot";
 const MINI_APP_NAME = "";
+
+function buildMiniAppLink(startParam = "") {
+  const base = MINI_APP_NAME
+    ? `https://t.me/${BOT_USERNAME}/${MINI_APP_NAME}`
+    : `https://t.me/${BOT_USERNAME}`;
+  return startParam ? `${base}?startapp=${encodeURIComponent(startParam)}` : base;
+}
 
 const MODULES = {
   dice, coin, mines, guess,
@@ -68,13 +74,13 @@ const ALL_GAMES = [
   { slug: "sumdice",    variant: "std",   title: "Сумма костей",          icon: "🎲", odds: "до 17×", chance: "Разная", modes: ["solo"] },
   { slug: "threecoins", variant: "std",   title: "3 монетки",             icon: "🪙", odds: "7,0×",   chance: "12,5 %", modes: ["solo"] },
   { slug: "lotto",      variant: "6-45",  title: "Лото 6/45",             icon: "🎰", odds: "до 1000×", chance: "Редко", modes: ["solo"] },
-  // ── Казино-автоматы (раунды)
-  { slug: "crash",      variant: "std",   title: "Crash Ракета",          icon: "🚀", odds: "до 10×", chance: "Динамика", modes: ["solo", "duo"] },
+  // ── Казино-автоматы (раунды) — теперь все поддерживают Дуо и Мульти
+  { slug: "crash",      variant: "std",   title: "Crash Ракета",          icon: "🚀", odds: "до 10×", chance: "Динамика", modes: ["solo", "duo", "multi"] },
   { slug: "crash",      variant: "turbo", title: "Crash · Турбо",         icon: "🚀", odds: "до 20×", chance: "Динамика", modes: ["solo"] },
-  { slug: "wheel",      variant: "std",   title: "Колесо Фортуны",        icon: "🎡", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo"] },
+  { slug: "wheel",      variant: "std",   title: "Колесо Фортуны",        icon: "🎡", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo", "multi"] },
   { slug: "wheel",      variant: "high",  title: "Колесо · Хайроллер",    icon: "🎡", odds: "1,9×",   chance: "50 %",     modes: ["solo"] },
-  { slug: "jackpot",    variant: "x5",    title: "Джекпот ×5",            icon: "💰", odds: "до 5×",  chance: "Редко",    modes: ["solo", "duo"] },
-  { slug: "roulette",   variant: "eu",    title: "Рулетка",               icon: "🎰", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo"] },
+  { slug: "jackpot",    variant: "x5",    title: "Джекпот ×5",            icon: "💰", odds: "до 5×",  chance: "Редко",    modes: ["solo", "duo", "multi"] },
+  { slug: "roulette",   variant: "eu",    title: "Рулетка",               icon: "🎰", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo", "multi"] },
   { slug: "roulette",   variant: "us",    title: "Рулетка · Американская", icon: "🎰", odds: "1,9×",  chance: "48 %",     modes: ["solo"] },
   // ── Пошаговые
   { slug: "plinko",     variant: "7",     title: "Plinko 7",              icon: "⚪", odds: "до 5×",  chance: "Каскад",   modes: ["solo"] },
@@ -86,21 +92,21 @@ const ALL_GAMES = [
   { slug: "tower",      variant: "5",     title: "Башня 5",               icon: "🧗", odds: "до 5×",  chance: "50 %",     modes: ["solo"] },
   { slug: "tower",      variant: "8",     title: "Башня 8",               icon: "🧗", odds: "до 15×", chance: "50 %",     modes: ["solo"] },
   { slug: "tower",      variant: "12",    title: "Башня 12",              icon: "🧗", odds: "до 50×", chance: "50 %",     modes: ["solo"] },
-  { slug: "rps",        variant: "classic", title: "Камень-Ножницы-Бумага", icon: "✊", odds: "1,9×", chance: "33 %",    modes: ["solo", "multi"] },
+  { slug: "rps",        variant: "classic", title: "Камень-Ножницы-Бумага", icon: "✊", odds: "1,9×", chance: "33 %",    modes: ["solo", "duo", "multi"] },
   { slug: "rps",        variant: "turbo", title: "КНБ · Турбо",           icon: "✊", odds: "3,8×",   chance: "33 %",     modes: ["solo"] },
   { slug: "penalty",    variant: "classic", title: "Пенальти",            icon: "⚽", odds: "1,9×",   chance: "83 %",     modes: ["solo"] },
   { slug: "penalty",    variant: "hard",  title: "Пенальти · Хард",       icon: "⚽", odds: "2,5×",   chance: "67 %",     modes: ["solo"] },
-  { slug: "blackjack",  variant: "classic", title: "Блэкджек 21",         icon: "🃑", odds: "1,9×",   chance: "~45 %",    modes: ["solo", "multi"] },
+  { slug: "blackjack",  variant: "classic", title: "Блэкджек 21",         icon: "🃑", odds: "1,9×",   chance: "~45 %",    modes: ["solo", "duo", "multi"] },
   { slug: "blackjack",  variant: "turbo", title: "Блэкджек · Турбо",      icon: "🃑", odds: "2,5×",   chance: "~45 %",    modes: ["solo"] },
   { slug: "thimbles",   variant: "3",     title: "Напёрстки 3",           icon: "🥤", odds: "2,8×",   chance: "33 %",     modes: ["solo"] },
   { slug: "thimbles",   variant: "5",     title: "Напёрстки 5",           icon: "🥤", odds: "5,5×",   chance: "20 %",     modes: ["solo"] },
-  // ── Дурак — МУЛЬТИ!
+  // ── Дурак — МУЛЬТИ
   { slug: "durak",      variant: "classic", title: "Дурак · Подкидной",   icon: "🃏", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo", "multi"] },
   { slug: "durak",      variant: "perevod", title: "Дурак · Переводной",  icon: "🃏", odds: "1,9×",   chance: "50 %",     modes: ["solo", "duo", "multi"] },
   // ── Карточные
   { slug: "poker",      variant: "video", title: "Видеопокер",            icon: "🎰", odds: "до 250×", chance: "~45 %",   modes: ["solo"] },
   { slug: "keno",       variant: "classic", title: "Кено",                icon: "🎲", odds: "до 1000×", chance: "Редко",  modes: ["solo"] },
-  { slug: "baccarat",   variant: "classic", title: "Баккара",             icon: "🎴", odds: "1,9×",   chance: "45 %",     modes: ["solo", "duo"] },
+  { slug: "baccarat",   variant: "classic", title: "Баккара",             icon: "🎴", odds: "1,9×",   chance: "45 %",     modes: ["solo", "duo", "multi"] },
 ];
 
 const card = document.getElementById("app-card") || document.querySelector(".card");
@@ -130,13 +136,6 @@ function getCommissionRate(bank) {
 }
 function commissionPayout(bank) {
   return Math.round(bank * (1 - getCommissionRate(bank)));
-}
-
-function buildMiniAppLink(startParam = "") {
-  const base = MINI_APP_NAME
-    ? `https://t.me/${BOT_USERNAME}/${MINI_APP_NAME}`
-    : `https://t.me/${BOT_USERNAME}`;
-  return startParam ? `${base}?startapp=${encodeURIComponent(startParam)}` : base;
 }
 
 async function patchBalanceToServer(nextBalance) {
@@ -680,13 +679,11 @@ function renderDuelPanel() {
     </div>
   `;
 
-  // Клик «+ Создать» → настройки
   panel.querySelector("#btn-create-duel")?.addEventListener("click", () => {
     haptic("light");
     openLobbySetup();
   });
 
-  // Клик «Войти по коду»
   panel.querySelector("#btn-join-lobby")?.addEventListener("click", () => {
     haptic("light");
     const code = (panel.querySelector("#lobby-code-input")?.value || "").trim().toUpperCase();
@@ -708,7 +705,6 @@ function renderDuelPanel() {
     openGame({ ...srv, title: meta.title, variant: meta.variant, modes: meta.modes }, found.bet === 0, meta);
   });
 
-  // Кнопки «Скопировать код» / «Скопировать ссылку» / раскрыть детали
   panel.querySelectorAll("[data-copy-code]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -733,14 +729,11 @@ function renderDuelPanel() {
   });
 }
 
-/* ─── Настройка лобби (форма) ─── */
 function openLobbySetup() {
   const root = document.getElementById("sheet-root");
   if (!root) return;
 
-  // Режимы, доступные для лобби: Дурак (multi), RPS (multi), Blackjack (multi)
   const lobbyGames = ALL_GAMES.filter((g) => g.modes.includes("duo") || g.modes.includes("multi"));
-  // Уникальные игры (по slug), чтобы не было дублей вариантов
   const seen = new Set();
   const uniqueGames = lobbyGames.filter((g) => {
     if (seen.has(g.slug)) return false;
@@ -766,10 +759,7 @@ function openLobbySetup() {
 
           <label class="lobby-form__row">
             <span class="lobby-form__label">Режим</span>
-            <select id="ls-mode" class="field">
-              <option value="duo">Дуо (1 на 1)</option>
-              <option value="multi">Мульти (3–8 игроков)</option>
-            </select>
+            <select id="ls-mode" class="field"></select>
           </label>
 
           <label class="lobby-form__row">
@@ -800,6 +790,27 @@ function openLobbySetup() {
     </div>
   `;
 
+  const gameSelect = root.querySelector("#ls-game");
+  const modeSelect = root.querySelector("#ls-mode");
+
+  function updateModeOptions() {
+    const slug = gameSelect.value;
+    const meta = uniqueGames.find((g) => g.slug === slug) || uniqueGames[0];
+    const hasDuo = meta.modes.includes("duo");
+    const hasMulti = meta.modes.includes("multi");
+    const currentVal = modeSelect.value;
+    let html = "";
+    if (hasDuo) html += `<option value="duo">Дуо (1 на 1)</option>`;
+    if (hasMulti) html += `<option value="multi">Мульти (3–8 игроков)</option>`;
+    if (!html) html = `<option value="">Режим недоступен</option>`;
+    modeSelect.innerHTML = html;
+    if (hasDuo && currentVal === "duo") modeSelect.value = "duo";
+    else if (hasMulti && currentVal === "multi") modeSelect.value = "multi";
+    else modeSelect.value = hasDuo ? "duo" : (hasMulti ? "multi" : "");
+  }
+  gameSelect.addEventListener("change", updateModeOptions);
+  updateModeOptions();
+
   const close = () => { root.innerHTML = ""; };
   root.querySelector("#ls-cancel")?.addEventListener("click", close);
   root.querySelector(".sheet-backdrop")?.addEventListener("click", (e) => {
@@ -807,23 +818,20 @@ function openLobbySetup() {
   });
   root.querySelector("#ls-create")?.addEventListener("click", () => {
     haptic("medium");
-    const gameSlug = root.querySelector("#ls-game").value;
-    const mode = root.querySelector("#ls-mode").value;
+    const gameSlug = gameSelect.value;
+    const mode = modeSelect.value;
     const bet = Number(root.querySelector("#ls-bet").value) || 0;
     const rounds = Number(root.querySelector("#ls-rounds").value) || 1;
     const isPrivate = root.querySelector("#ls-private").checked;
 
-    const meta = ALL_GAMES.find((g) => g.slug === gameSlug) || uniqueGames[0];
+    const meta = uniqueGames.find((g) => g.slug === gameSlug) || uniqueGames[0];
     if (!meta) return showToast("Игра не найдена", "error");
 
-    // Проверка: если игра не поддерживает выбранный режим — поправим
+    if (!mode) {
+      return showToast("Выберите режим", "warning");
+    }
     if (!meta.modes.includes(mode)) {
-      if (mode === "multi" && !meta.modes.includes("multi")) {
-        return showToast(`«${meta.title}» не поддерживает Мульти`, "warning");
-      }
-      if (mode === "duo" && !meta.modes.includes("duo")) {
-        return showToast(`«${meta.title}» не поддерживает Дуо`, "warning");
-      }
+      return showToast(`«${meta.title}» не поддерживает выбранный режим`, "warning");
     }
 
     const lobby = createLobby({
@@ -837,7 +845,6 @@ function openLobbySetup() {
   });
 }
 
-/* ─── Показ созданного лобби ─── */
 function showLobbyCreated(lobby) {
   const root = document.getElementById("sheet-root");
   if (!root) return;
@@ -1006,7 +1013,7 @@ function wireAllButtons() {
     if (guestMode) {
       const pack = await showModal({
         title: "⚠️ Демо-режим",
-        bodyHtml: `<p class="card__hint" style="line-height:1.5;">Реальная оплата недоступна, потому что приложение открыто не из Telegram. Зачислим <b>тестовые</b> ★:</p>`,
+        bodyHtml: `<p class="card__hint" style="line-height:1.5;">Сейчас работает <b>демо-режим</b>: либо приложение открыто не из Telegram, либо сборка сделана без переменных Supabase. Зачислим <b>тестовые</b> ★:</p>`,
         actions: [
           { label: "+500 ★ (демо)", value: "500" },
           { label: "+2 500 ★ (демо)", value: "2500" },
@@ -1095,7 +1102,6 @@ async function boot() {
   if (tg) tg.onEvent("themeChanged", applyTelegramTheme);
   applyTelegramTheme();
 
-  // Проверка startapp-параметра для входа в лобби
   const startParam = tg?.initDataUnsafe?.start_param;
   if (startParam && startParam.startsWith("lobby_")) {
     const code = startParam.replace("lobby_", "").toUpperCase();
@@ -1113,8 +1119,18 @@ async function boot() {
   if (cached) profile = { ...profile, ...cached };
   renderLoading();
 
+  console.info("[MiniGames] boot", {
+    host: location.host,
+    hasInitData: !!tg?.initData,
+    initDataLen: tg?.initData?.length ?? 0,
+    hasSupabaseUrl: !!SUPABASE_URL,
+    hasAnonKey: !!ANON_KEY,
+  });
+
   try {
-    if (!SUPABASE_URL || !ANON_KEY) throw new Error("NO_TG_INIT_DATA");
+    if (!tg?.initData) throw new Error("NO_TG_INIT_DATA");
+    if (!SUPABASE_URL || !ANON_KEY) throw new Error("NO_ENV_VARS");
+
     await authenticate();
     const fresh = await fetchProfile();
     if (fresh) {
@@ -1130,6 +1146,16 @@ async function boot() {
       renderNickname();
     }
   } catch (e) {
+    console.warn("[MiniGames] boot failed:", e?.message);
+
+    if (e?.message === "NO_ENV_VARS") {
+      renderError(
+        "Сборка сделана без Supabase: не заданы VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY. " +
+        "Добавьте их в Environment Variables на Cloudflare (Production) и пересоберите проект."
+      );
+      return;
+    }
+
     if (e?.message === "NO_TG_INIT_DATA") {
       guestMode = true;
       lobbyMode = "bets";
@@ -1144,6 +1170,7 @@ async function boot() {
       await showMenu();
       return;
     }
+
     renderError(e instanceof Error ? e.message : "Неизвестная ошибка.");
   }
 }
