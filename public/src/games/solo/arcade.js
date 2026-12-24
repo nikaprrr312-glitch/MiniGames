@@ -1,6 +1,7 @@
+// 6 анимированных игр (Crash, Колесо, Plinko, Hi-Lo, Рулетка, Сейф) — работают и на ставки ★, и в Free-режиме
 import {
   shellHTML, bindShell, setupCanvas, palette, roundRectPath,
-  tweenPool, easeOutCubic, resultHTML, gameConfig, haptic,
+  tweenPool, easeOutCubic, resultHTML, gameConfig, haptic, fmt,
 } from "./shared.js";
 
 export function mount({ root, game, balance, api, setBalance, onBack, freePlay = false }) {
@@ -10,23 +11,9 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
   const pool = tweenPool();
   const { ctx: c, size } = setupCanvas(ui.canvas, 220);
 
-  let destroyed = false;
-  let raf = 0;
+  let destroyed = false, raf = 0;
 
-  async function settleBet(betAmount, mult, label) {
-    if (freePlay) return { win: mult > 0, payout: 0 };
-    const win = mult > 0;
-    const payout = win ? Math.round(betAmount * mult) : 0;
-
-    if (api?.recordArcade) {
-      await api.recordArcade({ title: label, bet: betAmount, payout, win });
-    } else if (payout > 0) {
-      setBalance(Number(balance) + payout);
-    }
-    return { win, payout };
-  }
-
-  function takeBet() {
+  async function chargeBet() {
     if (freePlay) return 0;
     if (!ui.validAmount()) {
       haptic("warning");
@@ -34,14 +21,17 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       return null;
     }
     const bet = ui.amount();
-    const cur = api?.getBalance ? api.getBalance() : Number(balance);
-    if (bet > cur) {
-      haptic("warning");
-      ui.error("Недостаточно ★ на балансе");
-      return null;
-    }
-    setBalance(cur - bet);
+    const res = await api.placeBet(game.slug, bet, {});
+    setBalance(res.balance);
     return bet;
+  }
+
+  async function creditWin(bet, mult, title) {
+    if (freePlay || !bet || mult <= 0) return 0;
+    const payout = Math.round(bet * mult);
+    const res = await api.creditArcadeWin(payout, title);
+    setBalance(res.balance);
+    return payout;
   }
 
   const handlers = {
@@ -57,13 +47,8 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
 
   /* ================= 1. CRASH (РАКЕТА) ================= */
   function setupCrash() {
-    let running = false;
-    let mult = 1.0;
-    let crashAt = 2.0;
-    let startTime = 0;
-    let activeBet = 0;
-
-    ui.setGoText(freePlay ? "Запустить ракету" : "Ставка и старт");
+    let running = false, mult = 1.0, crashAt = 2.0, startTime = 0, activeBet = 0;
+    ui.setGoText(freePlay ? "Запустить ракету" : "Ставка и запуск");
     ui.info("Успейте забрать до взрыва!");
 
     function drawCrash(m, exploded = false) {
@@ -74,10 +59,7 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       c.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
         const p = (size / 4) * i;
-        c.beginPath();
-        c.moveTo(0, p);
-        c.lineTo(size, p);
-        c.stroke();
+        c.beginPath(); c.moveTo(0, p); c.lineTo(size, p); c.stroke();
       }
 
       const progress = Math.min(1, (m - 1) / 4);
@@ -100,25 +82,20 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       c.font = "800 38px 'JetBrains Mono', monospace";
       c.fillText(`×${m.toFixed(2)}`, size / 2, size / 2 - 10);
     }
-
     drawCrash(1.0);
 
     function tick(now) {
       if (!running || destroyed) return;
       const elapsed = (now - startTime) / 1000;
       mult = Math.pow(Math.E, elapsed * 0.42);
-
       if (mult >= crashAt) {
         running = false;
         drawCrash(crashAt, true);
         haptic("error");
         ui.setOutcome("lose");
         ui.info(`Взрыв на ×${crashAt.toFixed(2)}`);
-        ui.setGoText(freePlay ? "Запустить ракету" : "Ставка и старт");
-
-        settleBet(activeBet, 0, game.title);
+        ui.setGoText(freePlay ? "Запустить ракету" : "Ставка и запуск");
         ui.result(resultHTML(false, 0, { freePlay }));
-
         root.querySelector(".game__retry")?.addEventListener("click", () => {
           ui.result("");
           ui.setOutcome(null);
@@ -126,23 +103,29 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
         });
         return;
       }
-
       drawCrash(mult, false);
+      if (!freePlay) {
+        ui.setGoText(`ЗАБРАТЬ ${fmt(Math.round(activeBet * mult))} ★`);
+      }
       raf = requestAnimationFrame(tick);
     }
 
     ui.onGo(async () => {
       if (!running) {
-        const bet = takeBet();
-        if (bet === null) return;
+        ui.error("");
+        try {
+          const bet = await chargeBet();
+          if (bet === null) return;
+          activeBet = bet;
+        } catch (e) {
+          haptic("error");
+          return ui.error(e.message);
+        }
 
-        activeBet = bet;
         running = true;
         mult = 1.0;
         crashAt = Number((1.15 + Math.pow(Math.random(), 2.2) * 6.5).toFixed(2));
         startTime = performance.now();
-
-        ui.error("");
         ui.result("");
         ui.setOutcome(null);
         ui.setGoText("ЗАБРАТЬ СЕЙЧАС");
@@ -152,16 +135,12 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       } else {
         running = false;
         cancelAnimationFrame(raf);
-
-        const finalMult = Number(mult.toFixed(2));
-        const res = await settleBet(activeBet, finalMult, game.title);
-
+        const payout = await creditWin(activeBet, mult, "Crash Ракета");
         haptic("success");
         ui.setOutcome("win");
-        ui.info(`Забрали на ×${finalMult}`);
-        ui.setGoText(freePlay ? "Запустить ракету" : "Ставка и старт");
-        ui.result(resultHTML(true, res.payout, { freePlay }));
-
+        ui.info(`Забрали на ×${mult.toFixed(2)}!`);
+        ui.setGoText(freePlay ? "Запустить ракету" : "Ставка и запуск");
+        ui.result(resultHTML(true, payout, { freePlay }));
         root.querySelector(".game__retry")?.addEventListener("click", () => {
           ui.result("");
           ui.setOutcome(null);
@@ -169,7 +148,6 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
         });
       }
     });
-
     return () => cancelAnimationFrame(raf);
   }
 
@@ -185,26 +163,19 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       { label: "×1.5", mult: 1.5, color: "#00E676" },
       { label: "×0", mult: 0, color: "#1E212B" },
     ];
-
-    let angle = 0;
-    let busy = false;
-
-    ui.setGoText(freePlay ? "Крутить колесо" : "Сделать ставку");
-    ui.info("Цветные сектора умножают ставку");
+    let angle = 0, busy = false;
+    ui.setGoText(freePlay ? "Крутить колесо" : "Крутить за ставку");
+    ui.info("Выбейте цветной сектор с множителем");
 
     function drawWheel(rot) {
       const colors = palette();
-      const cx = size / 2;
-      const cy = size / 2 + 6;
-      const r = 84;
+      const cx = size / 2, cy = size / 2 + 6, r = 84;
       const step = (Math.PI * 2) / SECTORS.length;
-
       c.clearRect(0, 0, size, size);
 
       SECTORS.forEach((s, i) => {
         const a0 = rot + i * step;
         const a1 = a0 + step;
-
         c.beginPath();
         c.moveTo(cx, cy);
         c.arc(cx, cy, r, a0, a1);
@@ -234,53 +205,49 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       c.fillStyle = "#FFFFFF";
       c.fill();
     }
-
     drawWheel(0);
 
     ui.onGo(async () => {
       if (busy) return;
-
-      const bet = takeBet();
-      if (bet === null) return;
-
-      busy = true;
-      ui.busy(true);
       ui.error("");
-      ui.result("");
-      ui.setOutcome(null);
-      haptic("medium");
+      let bet = 0;
+      try {
+        bet = await chargeBet();
+        if (bet === null) return;
+      } catch (e) {
+        haptic("error");
+        return ui.error(e.message);
+      }
 
+      busy = true; ui.busy(true); ui.result(""); ui.setOutcome(null);
+      haptic("medium");
       const targetIdx = Math.floor(Math.random() * SECTORS.length);
       const step = (Math.PI * 2) / SECTORS.length;
       const targetAngle = -Math.PI / 2 - (targetIdx + 0.5) * step + Math.PI * 10;
       const startAngle = angle % (Math.PI * 2);
 
-      await pool.run(1300, (t) => {
+      await pool.run(1400, (t) => {
         angle = startAngle + (targetAngle - startAngle) * easeOutCubic(t);
         drawWheel(angle);
       });
-
       if (destroyed) return;
 
       const hit = SECTORS[targetIdx];
-      const res = await settleBet(bet, hit.mult, game.title);
-
-      haptic(res.win ? "success" : "error");
-      ui.setOutcome(res.win ? "win" : "lose");
+      const win = hit.mult > 0;
+      const payout = await creditWin(bet, hit.mult, "Колесо Фортуны");
+      haptic(win ? "success" : "error");
+      ui.setOutcome(win ? "win" : "lose");
       ui.info(`Выпал сектор: ${hit.label}`);
-      ui.result(resultHTML(res.win, res.payout, { freePlay }));
-
+      ui.result(resultHTML(win, payout, { freePlay }));
       root.querySelector(".game__retry")?.addEventListener("click", () => {
         ui.result("");
         ui.setOutcome(null);
       });
-
-      busy = false;
-      ui.busy(false);
+      busy = false; ui.busy(false);
     });
   }
 
-  /* ================= 3. PLINKO ================= */
+  /* ================= 3. PLINKO (ШАРИКИ) ================= */
   function setupPlinko() {
     const SLOTS = [
       { label: "×5", mult: 5 },
@@ -291,9 +258,8 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       { label: "×2", mult: 2 },
       { label: "×5", mult: 5 },
     ];
-
     let busy = false;
-    ui.setGoText(freePlay ? "Бросить шарик" : "Сделать ставку");
+    ui.setGoText(freePlay ? "Бросить шарик" : "Бросить за ставку");
     ui.info("Крайние лунки дают ×2 и ×5");
 
     function drawBoard(bx = null, by = null) {
@@ -317,11 +283,9 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       SLOTS.forEach((s, i) => {
         const x = 12 + i * w;
         const good = s.mult >= 2;
-
         roundRectPath(c, x + 2, size - 30, w - 4, 22, 6);
         c.fillStyle = good ? "rgba(0,230,118,0.2)" : colors.elevated;
         c.fill();
-
         c.fillStyle = good ? colors.accent : colors.secondary;
         c.font = "800 10px 'JetBrains Mono', monospace";
         c.textAlign = "center";
@@ -336,78 +300,65 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
         c.fill();
       }
     }
-
     drawBoard();
 
     ui.onGo(async () => {
       if (busy) return;
-
-      const bet = takeBet();
-      if (bet === null) return;
-
-      busy = true;
-      ui.busy(true);
       ui.error("");
-      ui.result("");
-      ui.setOutcome(null);
-      haptic("medium");
+      let bet = 0;
+      try {
+        bet = await chargeBet();
+        if (bet === null) return;
+      } catch (e) {
+        haptic("error");
+        return ui.error(e.message);
+      }
 
+      busy = true; ui.busy(true); ui.result(""); ui.setOutcome(null);
+      haptic("medium");
       let pos = 3;
-      const path = [3];
+      const path = [];
       for (let r = 0; r < 6; r++) {
         pos += Math.random() < 0.5 ? -0.5 : 0.5;
         path.push(pos);
       }
       const slotIdx = Math.max(0, Math.min(6, Math.round(pos)));
-
       await pool.run(950, (t) => {
         const step = Math.min(5.99, t * 6);
         const idx = Math.floor(step);
         const frac = step - idx;
-        const p0 = path[idx];
-        const p1 = path[idx + 1];
+        const p0 = path[idx], p1 = path[idx + 1];
         const bx = size / 2 + ((p0 + (p1 - p0) * frac) - 3) * 24;
         const by = 22 + step * 26 - Math.sin(frac * Math.PI) * 6;
         drawBoard(bx, by);
       });
-
       if (destroyed) return;
-
       const slot = SLOTS[slotIdx];
-      const res = await settleBet(bet, slot.mult, game.title);
-      const isWin = slot.mult >= 1;
-
-      haptic(isWin ? "success" : "error");
-      ui.setOutcome(isWin ? "win" : "lose");
+      const win = slot.mult >= 1;
+      const payout = await creditWin(bet, slot.mult, "Plinko");
+      haptic(win ? "success" : "error");
+      ui.setOutcome(win ? "win" : "lose");
       ui.info(`Шарик упал в ${slot.label}`);
-      ui.result(resultHTML(isWin, res.payout, { freePlay }));
-
+      ui.result(resultHTML(win, payout, { freePlay }));
       root.querySelector(".game__retry")?.addEventListener("click", () => {
         ui.result("");
         ui.setOutcome(null);
         drawBoard();
       });
-
-      busy = false;
-      ui.busy(false);
+      busy = false; ui.busy(false);
     });
   }
 
-  /* ================= 4. HI-LO ================= */
+  /* ================= 4. HI-LO (БОЛЬШЕ / МЕНЬШЕ) ================= */
   function setupHiLo() {
-    let current = 7;
-    let dir = null;
-    let busy = false;
-
+    let current = 7, dir = null, busy = false;
     ui.pickRoot.innerHTML = `
       <div class="pick-grid">
         <button class="pick-btn pick-btn--wide" data-d="hi" type="button">▲ Выше</button>
         <button class="pick-btn pick-btn--wide" data-d="lo" type="button">▼ Ниже</button>
       </div>`;
-
     ui.setGoText(freePlay ? "Открыть карту" : "Сделать ставку");
-    ui.info("Выплата ×1.90 за верный прогноз");
-
+    ui.info("Следующая карта выше или ниже? (×1.90)");
     ui.pickRoot.addEventListener("click", (e) => {
       const btn = e.target.closest(".pick-btn");
       if (!btn || busy) return;
@@ -416,87 +367,69 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       btn.classList.add("is-active");
       dir = btn.dataset.d;
     });
-
-    const cardLabel = (v) => ({ 11: "J", 12: "Q", 13: "K", 14: "A" }[v] || String(v));
-
+    function cardLabel(v) {
+      return { 11: "J", 12: "Q", 13: "K", 14: "A" }[v] || String(v);
+    }
     function drawCard(val, glow = null) {
       const colors = palette();
       c.clearRect(0, 0, size, size);
-
       roundRectPath(c, size / 2 - 52, size / 2 - 74, 104, 148, 16);
       c.fillStyle = colors.elevated;
       c.fill();
       c.lineWidth = 2;
       c.strokeStyle = glow || colors.border;
       c.stroke();
-
       c.fillStyle = glow || colors.text;
       c.font = "800 46px 'JetBrains Mono', monospace";
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.fillText(cardLabel(val), size / 2, size / 2);
     }
-
     drawCard(current);
-
     ui.onGo(async () => {
       if (busy) return;
-      if (!dir) {
-        haptic("warning");
-        return ui.error("Выберите ▲ Выше или ▼ Ниже");
-      }
-
-      const bet = takeBet();
-      if (bet === null) return;
-
-      busy = true;
-      ui.busy(true);
+      if (!dir) { haptic("warning"); return ui.error("Выберите ▲ Выше или ▼ Ниже"); }
       ui.error("");
-      ui.result("");
-      ui.setOutcome(null);
+      let bet = 0;
+      try {
+        bet = await chargeBet();
+        if (bet === null) return;
+      } catch (e) {
+        haptic("error");
+        return ui.error(e.message);
+      }
+      busy = true; ui.busy(true); ui.result(""); ui.setOutcome(null);
       haptic("medium");
-
       await pool.run(450, (t) => drawCard(2 + (Math.floor(t * 20) % 13)));
-
       let next = 2 + Math.floor(Math.random() * 13);
       if (next === current) next = current === 14 ? 13 : current + 1;
-
       const win = dir === "hi" ? next > current : next < current;
       const colors = palette();
       current = next;
       drawCard(current, win ? colors.accent : colors.red);
-
-      const res = await settleBet(bet, win ? 1.9 : 0, game.title);
-
+      const payout = win ? await creditWin(bet, 1.9, "Больше/Меньше") : 0;
       haptic(win ? "success" : "error");
       ui.setOutcome(win ? "win" : "lose");
       ui.info(`Новая карта: ${cardLabel(current)}`);
-      ui.result(resultHTML(win, res.payout, { freePlay }));
-
+      ui.result(resultHTML(win, payout, { freePlay }));
       root.querySelector(".game__retry")?.addEventListener("click", () => {
         ui.result("");
         ui.setOutcome(null);
       });
-
-      busy = false;
-      ui.busy(false);
+      busy = false; ui.busy(false);
     });
   }
 
   /* ================= 5. РУЛЕТКА ================= */
   function setupRoulette() {
-    let pick = null;
-    let busy = false;
-
+    let pick = null, busy = false;
     ui.pickRoot.innerHTML = `
       <div class="pick-grid">
         <button class="pick-btn pick-btn--wide" data-c="red" type="button">🔴 Красное</button>
         <button class="pick-btn pick-btn--wide" data-c="black" type="button">⚫ Чёрное</button>
       </div>`;
-
     ui.setGoText(freePlay ? "Крутить рулетку" : "Сделать ставку");
-    ui.info("Выплата ×1.90 за угаданный цвет");
-
+    ui.info("Выберите цвет сектора (×1.90)");
     ui.pickRoot.addEventListener("click", (e) => {
       const btn = e.target.closest(".pick-btn");
       if (!btn || busy) return;
@@ -505,13 +438,10 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       btn.classList.add("is-active");
       pick = btn.dataset.c;
     });
-
     function drawRoulette(rot, resColor = null) {
       const colors = palette();
-      const cx = size / 2;
-      const cy = size / 2;
+      const cx = size / 2, cy = size / 2;
       c.clearRect(0, 0, size, size);
-
       for (let i = 0; i < 12; i++) {
         const a0 = rot + (i * Math.PI * 2) / 12;
         const a1 = a0 + (Math.PI * 2) / 12;
@@ -521,78 +451,58 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
         c.lineWidth = 22;
         c.stroke();
       }
-
       c.beginPath();
       c.arc(cx, cy, 44, 0, Math.PI * 2);
-      c.fillStyle = resColor === "red"
-        ? "#FF4D4D"
-        : resColor === "black"
-        ? "#1E212B"
-        : colors.elevated;
+      c.fillStyle = resColor === "red" ? "#FF4D4D" : resColor === "black" ? "#1E212B" : colors.elevated;
       c.fill();
-
       c.fillStyle = "#FFFFFF";
       c.font = "800 16px system-ui";
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.fillText(resColor ? (resColor === "red" ? "RED" : "BLK") : "SPIN", cx, cy);
     }
-
     drawRoulette(0);
-
     ui.onGo(async () => {
       if (busy) return;
-      if (!pick) {
-        haptic("warning");
-        return ui.error("Выберите Красное или Чёрное");
-      }
-
-      const bet = takeBet();
-      if (bet === null) return;
-
-      busy = true;
-      ui.busy(true);
+      if (!pick) { haptic("warning"); return ui.error("Выберите Красное или Чёрное"); }
       ui.error("");
-      ui.result("");
-      ui.setOutcome(null);
+      let bet = 0;
+      try {
+        bet = await chargeBet();
+        if (bet === null) return;
+      } catch (e) {
+        haptic("error");
+        return ui.error(e.message);
+      }
+      busy = true; ui.busy(true); ui.result(""); ui.setOutcome(null);
       haptic("medium");
-
       const landed = Math.random() < 0.5 ? "red" : "black";
       await pool.run(900, (t) => drawRoulette(easeOutCubic(t) * Math.PI * 6));
       drawRoulette(0, landed);
-
       const win = landed === pick;
-      const res = await settleBet(bet, win ? 1.9 : 0, game.title);
-
+      const payout = win ? await creditWin(bet, 1.9, "Рулетка") : 0;
       haptic(win ? "success" : "error");
       ui.setOutcome(win ? "win" : "lose");
       ui.info(`Выпало: ${landed === "red" ? "Красное" : "Чёрное"}`);
-      ui.result(resultHTML(win, res.payout, { freePlay }));
-
+      ui.result(resultHTML(win, payout, { freePlay }));
       root.querySelector(".game__retry")?.addEventListener("click", () => {
         ui.result("");
         ui.setOutcome(null);
         drawRoulette(0);
       });
-
-      busy = false;
-      ui.busy(false);
+      busy = false; ui.busy(false);
     });
   }
 
   /* ================= 6. ВЗЛОМ СЕЙФА ================= */
   function setupSafe() {
-    let pick = null;
-    let busy = false;
-
+    let pick = null, busy = false;
     ui.pickRoot.innerHTML = `
       <div class="pick-grid" style="grid-template-columns: repeat(4, 1fr);">
-        ${[1, 2, 3, 4].map((n) => `<button class="pick-btn" data-s="${n}" type="button">#${n}</button>`).join("")}
+        ${[1, 2, 3, 4].map((n) => `#${n}`).join("")}
       </div>`;
-
-    ui.setGoText(freePlay ? "Открыть сейф" : "Сделать ставку");
-    ui.info("1 из 4 сейфов · выплата ×3.80");
-
+    ui.setGoText(freePlay ? "Открыть сейф" : "Взломать за ставку");
+    ui.info("Угадайте сейф с алмазом (×3.80)");
     ui.pickRoot.addEventListener("click", (e) => {
       const btn = e.target.closest(".pick-btn");
       if (!btn || busy) return;
@@ -601,91 +511,60 @@ export function mount({ root, game, balance, api, setBalance, onBack, freePlay =
       btn.classList.add("is-active");
       pick = Number(btn.dataset.s);
     });
-
     function drawSafes(openedIdx = null, winIdx = null) {
       const colors = palette();
       c.clearRect(0, 0, size, size);
-
-      const box = 76;
-      const gap = 16;
+      const box = 76, gap = 16;
       const start = (size - (box * 2 + gap)) / 2;
-
       for (let i = 0; i < 4; i++) {
         const x = start + (i % 2) * (box + gap);
         const y = start + Math.floor(i / 2) * (box + gap);
         const num = i + 1;
         const isPicked = openedIdx === num;
         const isWin = winIdx === num;
-
         roundRectPath(c, x, y, box, box, 14);
-        c.fillStyle = isPicked
-          ? isWin
-            ? "rgba(0,230,118,0.2)"
-            : "rgba(255,77,77,0.2)"
-          : colors.elevated;
+        c.fillStyle = isPicked ? (isWin ? "rgba(0,230,118,0.2)" : "rgba(255,77,77,0.2)") : colors.elevated;
         c.fill();
         c.lineWidth = 2;
-        c.strokeStyle = isPicked
-          ? isWin
-            ? colors.accent
-            : colors.red
-          : pick === num
-          ? colors.accent
-          : colors.border;
+        c.strokeStyle = isPicked ? (isWin ? colors.accent : colors.red) : pick === num ? colors.accent : colors.border;
         c.stroke();
-
         c.fillStyle = colors.text;
         c.font = "800 22px system-ui";
         c.textAlign = "center";
         c.textBaseline = "middle";
-        c.fillText(
-          openedIdx ? (isWin ? "💎" : "🔒") : `#${num}`,
-          x + box / 2,
-          y + box / 2
-        );
+        c.fillText(openedIdx ? (isWin ? "💎" : "🔒") : `#${num}`, x + box / 2, y + box / 2);
       }
     }
-
     drawSafes();
-
     ui.onGo(async () => {
       if (busy) return;
-      if (!pick) {
-        haptic("warning");
-        return ui.error("Выберите номер сейфа #1–#4");
-      }
-
-      const bet = takeBet();
-      if (bet === null) return;
-
-      busy = true;
-      ui.busy(true);
+      if (!pick) { haptic("warning"); return ui.error("Выберите номер сейфа #1–#4"); }
       ui.error("");
-      ui.result("");
-      ui.setOutcome(null);
+      let bet = 0;
+      try {
+        bet = await chargeBet();
+        if (bet === null) return;
+      } catch (e) {
+        haptic("error");
+        return ui.error(e.message);
+      }
+      busy = true; ui.busy(true); ui.result(""); ui.setOutcome(null);
       haptic("medium");
-
       const secret = 1 + Math.floor(Math.random() * 4);
       await pool.run(400, () => drawSafes());
-
       const win = pick === secret;
       drawSafes(pick, secret);
-
-      const res = await settleBet(bet, win ? 3.8 : 0, game.title);
-
+      const payout = win ? await creditWin(bet, 3.8, "Взлом сейфа") : 0;
       haptic(win ? "success" : "error");
       ui.setOutcome(win ? "win" : "lose");
-      ui.info(win ? "Сейф взломан!" : `Приз был в сейфе #${secret}`);
-      ui.result(resultHTML(win, res.payout, { freePlay }));
-
+      ui.info(win ? "Сейф взломан!" : `Алмаз был в сейфе #${secret}`);
+      ui.result(resultHTML(win, payout, { freePlay }));
       root.querySelector(".game__retry")?.addEventListener("click", () => {
         ui.result("");
         ui.setOutcome(null);
         drawSafes();
       });
-
-      busy = false;
-      ui.busy(false);
+      busy = false; ui.busy(false);
     });
   }
 
