@@ -866,3 +866,50 @@
   border-color: var(--accent-green);
   color: var(--accent-green);
 }
+/* Кнопка «Правила» (?) в углу карточки игры */
+.game-tile {
+  position: relative;
+}
+
+.game-tile__help {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+  z-index: 2;
+}
+
+.game-tile__help:hover,
+.game-tile__help:active {
+  background: var(--accent-green-soft);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+/* Отключаем pointer-events для значка ? внутри game-tile, чтобы клик шел на help,
+   но при этом карточка тоже кликабельна */
+.game-tile__help {
+  pointer-events: auto;
+}
+
+/* На всякий случай — увеличим hit-area на мобильных */
+@media (max-width: 380px) {
+  .game-tile__help {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+  }
+}
