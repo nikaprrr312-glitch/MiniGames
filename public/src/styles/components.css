@@ -964,3 +964,196 @@
   color: var(--accent-green);
   font-weight: 800;
 }
+/* ═══════════════ ЛОББИ / ДУЭЛИ ═══════════════ */
+.lobby-join {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.lobby-join .field {
+  flex: 1;
+}
+
+.lobby-join .btn {
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  width: auto;
+}
+
+.lobby-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+}
+
+.lobby-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lobby-card__title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.lobby-card__sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.lobby-card__code {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px dashed var(--border-strong);
+}
+
+.lobby-card__code-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.lobby-card__code-value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent-green);
+  letter-spacing: 2px;
+  margin-left: auto;
+}
+
+.lobby-copy-btn {
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+  border: 1px solid rgba(0, 230, 118, 0.3);
+  height: 30px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.lobby-card__details {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.lobby-card__details summary {
+  cursor: pointer;
+  padding: 4px 0;
+  font-weight: 700;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.lobby-card__list {
+  list-style: none;
+  margin: 6px 0 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.lobby-card__list li::before {
+  content: "› ";
+  color: var(--text-muted);
+}
+
+/* ─── Форма настройки лобби ─── */
+.lobby-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lobby-form__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lobby-form__row--check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.lobby-form__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.lobby-form select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%238A8F9E' d='M6 8l5-5H1z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 30px;
+}
+
+.lobby-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-green);
+  cursor: pointer;
+}
+
+/* ─── Созданное лобби ─── */
+.lobby-created {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lobby-created__code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-green-soft);
+  border: 1px solid rgba(0, 230, 118, 0.3);
+}
+
+.lobby-created__label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lobby-created__value {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--accent-green);
+  letter-spacing: 4px;
+}
+
+.lobby-created__code .btn-pill {
+  background: var(--accent-green);
+  color: #0D0E12;
+  height: 34px;
+  padding: 0 18px;
+  font-size: 12px;
+}
